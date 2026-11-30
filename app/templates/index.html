@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Görsel İz · Görsel analiz</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+<header><a href="/" class="brand">◈ Görsel İz</a><span>Görsel doğrulama ve yaş tahmini</span></header>
+<main>
+<div class="intro"><span class="eyebrow">GÖRÜNTÜ ANALİZİ / İLK SÜRÜM</span><h1>Görselin ardındaki<br>ipuçlarını incele.</h1><p>Bir görsel yükle, dosya bilgilerini ve yapay zekâ üretimine ilişkin metadata işaretlerini gör.</p></div>
+<section class="workspace">
+<div class="panel"><h2>Görsel yükle</h2><form id="upload-form">
+<label class="upload" for="image"><span class="icon">↥</span><strong>İncelemek istediğin görseli seç</strong><span>JPEG, PNG veya GIF · En fazla 10 MB / 20 MP</span></label>
+<input id="image" name="image" type="file" accept="image/jpeg,image/png,image/gif" required>
+<button id="submit" type="submit">Görseli incele <span>→</span></button>
+</form><p class="small">Dosyalar diske kaydedilmez. Analiz bu uygulamanın sunucusunda bellekte yapılır.</p><p id="error" role="alert" hidden></p>
+<img id="preview" alt="Yüklenen görselin önizlemesi" hidden>
+</div>
+<div class="panel results" aria-live="polite"><div class="section-title"><h2>İnceleme sonuçları</h2><span class="badge">Dosya analizi</span></div>
+<p id="empty">Sonuçları görmek için bir görsel yükle.</p>
+<div id="result" hidden><dl id="facts"></dl><h3>AI metadata incelemesi</h3><p id="ai-result"></p><p id="ai-note" class="small"></p><details><summary>Metadata alanlarını göster</summary><pre id="metadata"></pre></details><p id="frame-note" class="small"></p></div>
+<h3 class="roadmap-title">Geliştirme kapsamındaki modüller</h3>
+<ul class="modules"><li>Özellik tabanlı sahtecilik analizi <span>Planlandı</span></li><li>İki AI algoritmasıyla sahtecilik analizi <span>Planlandı</span></li><li>Kişi sayımı <span>Planlandı</span></li><li>Yaş tahmini <span>Planlandı</span></li></ul>
+<p class="small">Bu modüller henüz çalıştırılmıyor. Sahtecilik kararı ve yaş tahmini bu sürümde üretilmez.</p></div>
+</section>
+<footer>Yazılım Sınama ve Kalitesi · Proje II</footer>
+</main></body></html>

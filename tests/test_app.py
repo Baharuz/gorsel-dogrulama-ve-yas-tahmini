@@ -1,0 +1,78 @@
+import io
+import unittest
+from PIL import Image, PngImagePlugin
+from app import create_app
+
+
+def picture(fmt='PNG', marker=None):
+    stream = io.BytesIO()
+    kwargs = {}
+    if marker:
+        info = PngImagePlugin.PngInfo()
+        info.add_text('Software', marker)
+        kwargs['pnginfo'] = info
+    Image.new('RGB', (32, 24), 'white').save(stream, format=fmt, **kwargs)
+    stream.seek(0)
+    return stream
+
+
+class UploadTests(unittest.TestCase):
+    def setUp(self):
+        self.client = create_app({'TESTING': True}).test_client()
+
+    def upload(self, stream, name='image.png'):
+        return self.client.post('/api/analyze', data={'image': (stream, name)})
+
+    def test_home_and_health(self):
+        self.assertEqual(self.client.get('/').status_code, 200)
+        self.assertEqual(self.client.get('/api/health').json, {'status': 'ok'})
+
+    def test_supported_formats_and_real_dimensions(self):
+        for fmt in ['JPEG', 'PNG', 'GIF']:
+            with self.subTest(fmt=fmt):
+                response = self.upload(picture(fmt))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json['image']['format'], fmt)
+                self.assertEqual(response.json['image']['width'], 32)
+                self.assertTrue(response.json['preview'].startswith('data:image/jpeg;base64,'))
+                self.assertTrue(all(m['status'] == 'planned' for m in response.json['modules']))
+
+    def test_metadata_indicator_is_not_authenticity_verdict(self):
+        response = self.upload(picture(marker='ComfyUI'))
+        self.assertEqual(response.json['ai_metadata']['matches'], ['comfyui'])
+        self.assertNotIn('authentic', response.json)
+
+    def test_missing_marker_is_not_real_verdict(self):
+        result = self.upload(picture()).json
+        self.assertEqual(result['ai_metadata']['status'], 'no_indicator_found')
+        self.assertIn('kanıtlamaz', result['ai_metadata']['note'])
+
+    def test_fake_extension_rejected(self):
+        self.assertEqual(self.upload(io.BytesIO(b'not an image')).status_code, 400)
+
+    def test_missing_and_empty_file(self):
+        self.assertEqual(self.client.post('/api/analyze').status_code, 400)
+        self.assertEqual(self.upload(io.BytesIO(b'')).status_code, 400)
+
+    def test_unsupported_image(self):
+        self.assertEqual(self.upload(picture('BMP')).status_code, 400)
+
+    def test_file_limit(self):
+        response = self.upload(io.BytesIO(b'x' * (10 * 1024 * 1024 + 1)))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('10 MB', response.json['error'])
+
+    def test_request_limit(self):
+        self.assertEqual(self.upload(io.BytesIO(b'x' * (12 * 1024 * 1024))).status_code, 413)
+
+    def test_pixel_limit(self):
+        stream = io.BytesIO()
+        Image.new('1', (5000, 4001)).save(stream, format='PNG')
+        stream.seek(0)
+        response = self.upload(stream)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('20 milyon', response.json['error'])
+
+
+if __name__ == '__main__':
+    unittest.main()
