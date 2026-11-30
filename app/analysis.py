@@ -3,11 +3,11 @@ import base64
 import io
 import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
+from app.metadata import inspect_metadata
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 20_000_000
 SUPPORTED_FORMATS = {'JPEG', 'PNG', 'GIF'}
-AI_MARKERS = ('stable diffusion', 'midjourney', 'dall-e', 'dall·e', 'comfyui', 'automatic1111')
 
 
 class InvalidImage(ValueError):
@@ -30,10 +30,7 @@ def inspect_image(data):
                 if width * height > MAX_PIXELS:
                     raise InvalidImage('Görsel en fazla 20 milyon piksel olabilir.')
                 frames = getattr(image, 'n_frames', 1)
-                metadata = {str(k): str(v)[:2000] for k, v in image.info.items()
-                            if isinstance(v, (str, int, float))}
-                metadata.update({f'EXIF {k}': str(v)[:2000]
-                                 for k, v in image.getexif().items()})
+                metadata, ai_metadata = inspect_metadata(image)
                 # İlk kare tamamen çözülür; bozuk dosyalar kabul edilmez.
                 image.seek(0)
                 image.load()
@@ -41,23 +38,18 @@ def inspect_image(data):
                 preview.thumbnail((1200, 1200))
                 output = io.BytesIO()
                 preview.save(output, format='JPEG', quality=85)
-        text = ' '.join(metadata.values()).lower()
-        matches = [marker for marker in AI_MARKERS if marker in text]
         return {
             'image': {'format': fmt, 'width': width, 'height': height,
                       'bytes': len(data), 'frames': frames},
             'preview': 'data:image/jpeg;base64,' + base64.b64encode(output.getvalue()).decode(),
             'metadata': metadata,
-            'ai_metadata': {
-                'status': 'indicator_found' if matches else 'no_indicator_found',
-                'matches': matches,
-                'note': 'Metadata değiştirilebilir. Etiket bulunmaması görselin gerçek olduğunu kanıtlamaz. Bu inceleme C2PA doğrulaması içermez.'},
+            'ai_metadata': ai_metadata,
             'modules': [
                 {'name': 'Özellik tabanlı sahtecilik analizi', 'status': 'planned'},
                 {'name': 'Yapay zekâ ile sahtecilik analizi (iki algoritma)', 'status': 'planned'},
                 {'name': 'Kişi sayımı', 'status': 'planned'},
                 {'name': 'Yaş tahmini', 'status': 'planned'}],
-            'note': 'GIF dosyalarında önizleme yalnızca ilk kareyi gösterir.'
+            'note': 'GIF önizlemesinde yalnızca ilk kare gösterilir.' if fmt == 'GIF' else ''
         }
     except InvalidImage:
         raise

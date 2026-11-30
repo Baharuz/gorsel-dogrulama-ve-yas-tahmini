@@ -8,7 +8,7 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - JPEG, PNG ve GIF dosyalarının gerçek içeriklerinden doğrulanması.
 - 10 MB dosya ve 20 milyon piksel sınırı; hatalı dosyalar için açıklayıcı hata mesajları.
 - Format, çözünürlük, dosya boyutu ve kare sayısı.
-- Metin metadata / EXIF incelemesi ve bilinen AI araç adlarının aranması.
+- Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
 
 Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. Sahtecilik modelleri, kişi sayımı ve yaş tahmini henüz uygulanmadı; arayüzde planlandı olarak gösterilir.
@@ -68,3 +68,5 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sın�
 ## Sonraki adımlar
 
 Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. İlk sırada ORB veya AKAZE ile kopyalanmış bölge şüphesi analizi yer alır. Kullanılacak AI modelleri ve veri setleri henüz seçilmedi.
+
+Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).

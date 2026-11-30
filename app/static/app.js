@@ -41,6 +41,13 @@ byId('upload-form').addEventListener('submit', async event => {
     byId('ai-result').textContent = data.ai_metadata.matches.length
       ? `Metadata içinde bulunan işaretler: ${data.ai_metadata.matches.join(', ')}`
       : 'İncelenen metadata alanlarında bilinen AI üretim işareti bulunamadı.';
+    byId('ai-evidence').replaceChildren();
+    for (const evidence of data.ai_metadata.evidence) {
+      const item = document.createElement('li');
+      item.textContent = `${evidence.field}: ${evidence.marker} — ${evidence.excerpt}`;
+      byId('ai-evidence').append(item);
+    }
+    byId('ai-fields').textContent = `İncelenen metadata alanı: ${data.ai_metadata.inspected_fields}`;
     byId('ai-note').textContent = data.ai_metadata.note;
     byId('metadata').textContent = Object.keys(data.metadata).length ? JSON.stringify(data.metadata, null, 2) : 'Okunabilir metadata alanı yok.';
     byId('frame-note').textContent = data.note;
