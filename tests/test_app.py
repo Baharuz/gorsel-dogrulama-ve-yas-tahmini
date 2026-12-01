@@ -35,7 +35,8 @@ class UploadTests(unittest.TestCase):
                 self.assertEqual(response.json['image']['format'], fmt)
                 self.assertEqual(response.json['image']['width'], 32)
                 self.assertTrue(response.json['preview'].startswith('data:image/jpeg;base64,'))
-                self.assertTrue(all(m['status'] == 'planned' for m in response.json['modules']))
+                self.assertEqual(response.json['modules'][0]['status'], 'available')
+                self.assertTrue(all(m['status'] == 'planned' for m in response.json['modules'][1:]))
 
     def test_metadata_indicator_is_not_authenticity_verdict(self):
         response = self.upload(picture(marker='ComfyUI'))
