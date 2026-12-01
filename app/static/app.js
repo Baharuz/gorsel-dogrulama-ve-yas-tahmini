@@ -29,6 +29,34 @@ byId('upload-form').addEventListener('submit', async event => {
     if (!response.ok) throw new Error(data.error || 'Analiz tamamlanamadı.');
     byId('preview').src = data.preview;
     byId('preview').hidden = false;
+    const cm = data.copy_move;
+    const describe = (name, result) => result.status === 'suspected'
+      ? `${name}: kopyalanmış bölge şüphesi (${result.inlier_count} tutarlı eşleşme).`
+      : result.status === 'no_evidence' ? `${name}: yeterli kopya bulgusu yok.`
+      : `${name}: analiz için yeterli özellik yok.`;
+    byId('copy-result').textContent = `${describe('ORB', cm)} ${describe('AKAZE', data.akaze)} Kesin kanıt değildir.`;
+    const canvas = byId('copy-canvas');
+    canvas.hidden = true;
+    if (cm.regions.length || data.akaze.regions.length) {
+      const source = new Image();
+      source.onload = () => {
+        canvas.width = source.naturalWidth;
+        canvas.height = source.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(source, 0, 0);
+        ctx.lineWidth = Math.max(3, canvas.width / 200);
+        for (const [result, color] of [[cm, '#e63946'], [data.akaze, '#2266ee']]) {
+          ctx.strokeStyle = color;
+          for (const [x1, y1, x2, y2] of result.regions) {
+            const sx = canvas.width / data.analysis_size.width;
+            const sy = canvas.height / data.analysis_size.height;
+            ctx.strokeRect(x1 * sx, y1 * sy, (x2 - x1) * sx, (y2 - y1) * sy);
+          }
+        }
+        canvas.hidden = false;
+      };
+      source.src = data.preview;
+    }
     byId('facts').replaceChildren();
     const facts = [['Format', data.image.format], ['Boyut', `${data.image.width} × ${data.image.height} px`], ['Dosya', `${(data.image.bytes / 1024).toFixed(1)} KB`], ['Kare sayısı', data.image.frames]];
     for (const [name, value] of facts) {

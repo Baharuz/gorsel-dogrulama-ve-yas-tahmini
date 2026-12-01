@@ -4,6 +4,7 @@ import io
 import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
 from app.metadata import inspect_metadata
+from app.copy_move import inspect_copy_move
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 20_000_000
@@ -36,16 +37,21 @@ def inspect_image(data):
                 image.load()
                 preview = ImageOps.exif_transpose(image).convert('RGB')
                 preview.thumbnail((1200, 1200))
+                copy_move = inspect_copy_move(preview)
+                akaze = inspect_copy_move(preview, 'AKAZE')
                 output = io.BytesIO()
                 preview.save(output, format='JPEG', quality=85)
         return {
             'image': {'format': fmt, 'width': width, 'height': height,
                       'bytes': len(data), 'frames': frames},
+            'analysis_size': {'width': preview.width, 'height': preview.height},
             'preview': 'data:image/jpeg;base64,' + base64.b64encode(output.getvalue()).decode(),
             'metadata': metadata,
             'ai_metadata': ai_metadata,
+            'copy_move': copy_move,
+            'akaze': akaze,
             'modules': [
-                {'name': 'Özellik tabanlı sahtecilik analizi', 'status': 'planned'},
+                {'name': 'Özellik tabanlı sahtecilik analizi', 'status': 'available'},
                 {'name': 'Yapay zekâ ile sahtecilik analizi (iki algoritma)', 'status': 'planned'},
                 {'name': 'Kişi sayımı', 'status': 'planned'},
                 {'name': 'Yaş tahmini', 'status': 'planned'}],
