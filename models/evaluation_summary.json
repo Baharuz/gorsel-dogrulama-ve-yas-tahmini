@@ -1,0 +1,42 @@
+{
+  "dataset": "CIFAKE (Real vs Stable Diffusion)",
+  "seed": 42,
+  "split_counts": {
+    "total": 4000,
+    "train": 2800,
+    "validation": 600,
+    "test": 600
+  },
+  "algorithm_1_spectral_2dfft_hgb": {
+    "threshold": 0.44,
+    "accuracy": 0.8133,
+    "precision": 0.8092,
+    "recall": 0.82,
+    "f1_score": 0.8146,
+    "roc_auc": 0.8889,
+    "confusion_matrix": {
+      "tn": 242,
+      "fp": 58,
+      "fn": 54,
+      "tp": 246
+    },
+    "avg_inference_ms_per_image": 0.0317,
+    "train_seconds": 2.62
+  },
+  "algorithm_2_spatial_residual_rf": {
+    "threshold": 0.53,
+    "accuracy": 0.825,
+    "precision": 0.8421,
+    "recall": 0.8,
+    "f1_score": 0.8205,
+    "roc_auc": 0.9072,
+    "confusion_matrix": {
+      "tn": 255,
+      "fp": 45,
+      "fn": 60,
+      "tp": 240
+    },
+    "avg_inference_ms_per_image": 0.1263,
+    "train_seconds": 0.53
+  }
+}
