@@ -11,7 +11,7 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
 
-Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. Sahtecilik modelleri, kişi sayımı ve yaş tahmini henüz uygulanmadı; arayüzde planlandı olarak gösterilir.
+Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. AI sahtecilik modelleri, kişi sayımı ve yaş tahmini henüz uygulanmadı; arayüzde planlandı olarak gösterilir.
 
 ## Kurulum
 
@@ -67,6 +67,6 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sın�
 
 ## Sonraki adımlar
 
-Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. İlk sırada ORB veya AKAZE ile kopyalanmış bölge şüphesi analizi yer alır. Kullanılacak AI modelleri ve veri setleri henüz seçilmedi.
+Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. ORB başlangıç sürümü tamamlandı; gerçek örneklerle değerlendirme sıradadır. Yöntem ve sınırlar: [ORB açıklaması](docs/ORB.md). Kullanılacak AI modelleri ve veri setleri henüz seçilmedi.
 
 Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).

@@ -5,7 +5,7 @@ Kaynak: Kullanıcının sağladığı “Proje II.docx”. Puanlar belgedeki hal
 | İster | Puan | Mevcut durum | Sonraki kabul ölçütü |
 |---|---:|---|---|
 | US1 — GIF, JPEG vb. dosya girişi | 10 | Temel uygulama hazır | JPEG/PNG/GIF kabulü; bozuk ve aşırı büyük dosyalara hata |
-| US2 — SIFT/SURF/AKAZE/ORB ile sahtecilik tespiti | 10 | Planlandı | Seçilen yöntemle şüpheli eşleşmelerin görselleştirilmesi, gerçek ve değiştirilmiş örneklerle değerlendirme |
+| US2 — SIFT/SURF/AKAZE/ORB ile sahtecilik tespiti | 10 | ORB başlangıç sürümü hazır; sentetik testler mevcut, gerçek veri değerlendirmesi bekliyor | Seçilen yöntemle şüpheli eşleşmelerin görselleştirilmesi, gerçek ve değiştirilmiş örneklerle değerlendirme |
 | US3 — En az iki AI algoritmasıyla sahtecilik tespiti | 10 | Planlandı | İki ayrı yöntemin sonuçları, veri ayrımı ve ölçülen başarı değerleri |
 | US4 — Dosya yapısında AI etiketi incelemesi | 10 | Kısmen hazır | Metin metadata / EXIF taraması hazır; örnek dosya kapsamı genişletilecek. C2PA desteği yok |
 | US5 — Kişi sayımı | 10 | Planlandı | Çok kişili ve kişisiz örneklerde kişi tespiti ve sayımı; yüz sayısı ile karıştırılmayacak |

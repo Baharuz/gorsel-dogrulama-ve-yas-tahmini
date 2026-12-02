@@ -4,6 +4,7 @@ import io
 import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
 from app.metadata import inspect_metadata
+from app.forgery import analyze_copy_move
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 20_000_000
@@ -34,6 +35,7 @@ def inspect_image(data):
                 # İlk kare tamamen çözülür; bozuk dosyalar kabul edilmez.
                 image.seek(0)
                 image.load()
+                forgery = analyze_copy_move(image)
                 preview = ImageOps.exif_transpose(image).convert('RGB')
                 preview.thumbnail((1200, 1200))
                 output = io.BytesIO()
@@ -42,10 +44,11 @@ def inspect_image(data):
             'image': {'format': fmt, 'width': width, 'height': height,
                       'bytes': len(data), 'frames': frames},
             'preview': 'data:image/jpeg;base64,' + base64.b64encode(output.getvalue()).decode(),
+            'forgery': forgery,
             'metadata': metadata,
             'ai_metadata': ai_metadata,
             'modules': [
-                {'name': 'Özellik tabanlı sahtecilik analizi', 'status': 'planned'},
+                {'name': 'Özellik tabanlı sahtecilik analizi', 'status': 'ready'},
                 {'name': 'Yapay zekâ ile sahtecilik analizi (iki algoritma)', 'status': 'planned'},
                 {'name': 'Kişi sayımı', 'status': 'planned'},
                 {'name': 'Yaş tahmini', 'status': 'planned'}],

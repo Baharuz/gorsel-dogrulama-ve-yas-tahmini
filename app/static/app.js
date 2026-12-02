@@ -38,6 +38,14 @@ byId('upload-form').addEventListener('submit', async event => {
       dd.textContent = value;
       byId('facts').append(dt, dd);
     }
+    const orb = data.forgery;
+    const labels = {suspicious: 'Kopyalanmış bölge şüphesi bulundu.', no_copy_evidence: 'Tutarlı kopyalanmış bölge eşleşmesi bulunamadı.', insufficient_features: 'Analiz için yeterli özellik noktası bulunamadı.'};
+    byId('orb-result').textContent = labels[orb.status];
+    byId('orb-counts').textContent = `Özellik noktası: ${orb.keypoints} · Aday eşleşme: ${orb.candidate_matches} · Tutarlı eşleşme: ${orb.consistent_matches} · Şüpheli bölge çifti: ${orb.regions.length}`;
+    byId('orb-note').textContent = orb.note;
+    byId('orb-preview').hidden = !orb.visualization;
+    if (orb.visualization) byId('orb-preview').src = orb.visualization;
+    else byId('orb-preview').removeAttribute('src');
     byId('ai-result').textContent = data.ai_metadata.matches.length
       ? `Metadata içinde bulunan işaretler: ${data.ai_metadata.matches.join(', ')}`
       : 'İncelenen metadata alanlarında bilinen AI üretim işareti bulunamadı.';
