@@ -14,3 +14,25 @@ Durum: Taslak. Otomatik testler `tests/test_app.py` içindedir; manuel arayüz k
 | TC08 | Başarılı analizden sonra başka dosya seç | Eski sonuçlar ve önizleme temizlenir |
 | TC09 | 20 milyon piksel üstü görsel | Açıklayıcı 400 hatası |
 | TC10 | Ağ bağlantısı kesikken analiz | Hata mesajı; buton tekrar kullanılabilir |
+
+## Kişi tespiti entegrasyonu
+
+Otomatik testler: `tests/test_person_detector.py`. Standart testlerde model çıktısı taklit edilir; model indirilmez.
+
+| Kimlik | Girdi / işlem | Beklenen sonuç |
+|---|---|---|
+| TC11 | Tek / çoklu kişi kutuları | Kutu sayısıyla eşit kişi sayısı ve açılabilir JPEG |
+| TC12 | Kişi bulunmayan görsel | Başarılı sonuç, sayı 0 |
+| TC13 | Animasyonlu GIF | Yalnızca ilk kare işlenir |
+| TC14 | Bozuk / eksik / desteklenmeyen dosya | Açıklayıcı dosya hatası |
+| TC15 | EXIF yönü içeren telefon fotoğrafı | Yön düzeltildikten sonra tespit |
+| TC16 | Model yükleme veya çıkarım hatası | Kişi modülü kullanılamıyor; sayı null; ORB/metadata devam eder |
+| TC17 | Büyük ve döndürülmüş geçerli JPEG | Tespit girdisinin uzun kenarı en fazla 1200 piksel |
+
+### 2 Aralık 2026 doğrulama sonucu
+
+- `python -m unittest discover -s tests -v`: 32 test geçti, başarısız/atlanan test yok.
+- Gerçek YOLOv8n ile `/api/analyze` üzerinden: Ultralytics [bus.jpg](https://raw.githubusercontent.com/ultralytics/assets/main/im/bus.jpg) örneğinde 3 kişi tespit edildi; aynı örneğin `(40,390,230,910)` kırpımında PNG ve GIF için 1 kişi; düz beyaz JPEG için 0 kişi döndü. Dördü de HTTP 200 ve `people.status=ok` üretti. Çok kişili örnekte kısmen görünen kişiler atlanabilir; bu sonuçlar doğruluk yüzdesi değildir.
+- Dört istekte model önbelleği: 1 yükleme, 3 tekrar kullanım.
+- JavaScript sözdizimi ve DOM taklidi ile sonuç gösterimi kontrolü geçti; görsel tarayıcı kabul testi ayrıca yapılabilir.
+- Önceden var olan AI sahtecilik testlerinde scikit-learn eğitim/çalıştırma sürüm uyuşmazlığı uyarısı sürüyor; kişi tespiti testleri bu modelleri kullanmaz.

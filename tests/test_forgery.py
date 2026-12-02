@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import io
 import unittest
 
@@ -9,6 +10,11 @@ from app.forgery import analyze_copy_move
 
 
 class OrbTests(unittest.TestCase):
+    def setUp(self):
+        people = patch('app.analysis.analyze_people', return_value={'status': 'unavailable'})
+        people.start()
+        self.addCleanup(people.stop)
+
     def fixture(self, copied=False):
         pixels = np.random.default_rng(42).integers(0, 256, (500, 700, 3), dtype=np.uint8)
         if copied:
