@@ -6,3 +6,4 @@ scipy>=1.14,<2
 scikit-learn>=1.5,<2
 joblib>=1.4,<2
 ultralytics>=8.3,<9
+onnxruntime>=1.17,<2
