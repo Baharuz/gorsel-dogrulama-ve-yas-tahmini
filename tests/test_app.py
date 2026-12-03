@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import io
 import unittest
 from PIL import Image, PngImagePlugin
@@ -18,6 +19,9 @@ def picture(fmt='PNG', marker=None):
 
 class UploadTests(unittest.TestCase):
     def setUp(self):
+        people = patch('app.analysis.analyze_people', return_value={'status': 'unavailable'})
+        people.start()
+        self.addCleanup(people.stop)
         self.client = create_app({'TESTING': True}).test_client()
 
     def upload(self, stream, name='image.png'):

@@ -38,6 +38,13 @@ byId('upload-form').addEventListener('submit', async event => {
       dd.textContent = value;
       byId('facts').append(dt, dd);
     }
+    const people = data.people;
+    byId('people-result').textContent = people.status === 'ok'
+      ? `Tespit edilen kişi sayısı: ${people.count}` : people.message;
+    byId('people-note').textContent = people.note;
+    byId('people-preview').hidden = !people.visualization;
+    if (people.visualization) byId('people-preview').src = people.visualization;
+    else byId('people-preview').removeAttribute('src');
     const orb = data.forgery;
     const labels = {suspicious: 'Kopyalanmış bölge şüphesi bulundu.', no_copy_evidence: 'Tutarlı kopyalanmış bölge eşleşmesi bulunamadı.', insufficient_features: 'Analiz için yeterli özellik noktası bulunamadı.'};
     byId('orb-result').textContent = labels[orb.status];

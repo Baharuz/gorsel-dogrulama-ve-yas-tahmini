@@ -5,6 +5,7 @@ import warnings
 from PIL import Image, ImageOps, UnidentifiedImageError
 from app.metadata import inspect_metadata
 from app.forgery import analyze_copy_move
+from app.people import analyze_people
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 20_000_000
@@ -38,6 +39,7 @@ def inspect_image(data):
                 forgery = analyze_copy_move(image)
                 preview = ImageOps.exif_transpose(image).convert('RGB')
                 preview.thumbnail((1200, 1200))
+                people = analyze_people(preview)
                 output = io.BytesIO()
                 preview.save(output, format='JPEG', quality=85)
         return {
@@ -45,14 +47,15 @@ def inspect_image(data):
                       'bytes': len(data), 'frames': frames},
             'preview': 'data:image/jpeg;base64,' + base64.b64encode(output.getvalue()).decode(),
             'forgery': forgery,
+            'people': people,
             'metadata': metadata,
             'ai_metadata': ai_metadata,
             'modules': [
                 {'name': 'Özellik tabanlı sahtecilik analizi', 'status': 'ready'},
                 {'name': 'Yapay zekâ ile sahtecilik analizi (iki algoritma)', 'status': 'planned'},
-                {'name': 'Kişi sayımı', 'status': 'planned'},
+                {'name': 'Kişi sayımı', 'status': 'ready' if people['status'] == 'ok' else 'unavailable'},
                 {'name': 'Yaş tahmini', 'status': 'planned'}],
-            'note': 'GIF önizlemesinde yalnızca ilk kare gösterilir.' if fmt == 'GIF' else ''
+            'note': 'GIF önizlemesinde ve kişi sayımında yalnızca ilk kare kullanılır.' if fmt == 'GIF' else ''
         }
     except InvalidImage:
         raise
