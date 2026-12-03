@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import io
 import unittest
 from PIL import Image, PngImagePlugin
@@ -18,6 +19,9 @@ def picture(fmt='PNG', marker=None):
 
 class UploadTests(unittest.TestCase):
     def setUp(self):
+        people = patch('app.analysis.analyze_people', return_value={'status': 'unavailable'})
+        people.start()
+        self.addCleanup(people.stop)
         self.client = create_app({'TESTING': True}).test_client()
 
     def upload(self, stream, name='image.png'):
@@ -35,7 +39,8 @@ class UploadTests(unittest.TestCase):
                 self.assertEqual(response.json['image']['format'], fmt)
                 self.assertEqual(response.json['image']['width'], 32)
                 self.assertTrue(response.json['preview'].startswith('data:image/jpeg;base64,'))
-                self.assertTrue(all(m['status'] == 'planned' for m in response.json['modules']))
+                self.assertEqual(response.json['modules'][0]['status'], 'ready')
+                self.assertEqual(response.json['forgery']['status'], 'insufficient_features')
 
     def test_metadata_indicator_is_not_authenticity_verdict(self):
         response = self.upload(picture(marker='ComfyUI'))

@@ -24,7 +24,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff"}
 PERSON_CLASS_ID = 0  # COCO veri setinde "person" sınıfı
@@ -51,7 +51,7 @@ def load_image(path: str | Path) -> np.ndarray:
     try:
         with Image.open(path) as img:
             img.seek(0)  # animasyonlu GIF için ilk kare
-            rgb = np.array(img.convert("RGB"))
+            rgb = np.array(ImageOps.exif_transpose(img).convert("RGB"))
     except Exception as exc:  # bozuk dosya vb.
         raise ImageLoadError(f"Görsel okunamadı: {exc}") from exc
     return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
@@ -99,9 +99,9 @@ class PersonDetector:
         cv2.putText(out, banner, (8, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
         return out
 
-    def analyze(self, path: str | Path) -> DetectionResult:
-        """Tek çağrıda: yükle -> tespit et -> say -> çiz."""
-        image = load_image(path)
+    def analyze(self, path: str | Path | np.ndarray) -> DetectionResult:
+        """Dosya yolu veya BGR dizisinden tespit, sayım ve çizim yapar."""
+        image = path if isinstance(path, np.ndarray) else load_image(path)
         boxes = self.detect(image)
         return DetectionResult(
             count=self.count(boxes),

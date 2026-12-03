@@ -1,0 +1,281 @@
+"""AI tabanlı görsel sahtecilik tespiti modülü 
+
+İki bağımsız yöntem kullanır:
+1. Frekans Alanı Analizi: 2D-FFT Azimuthal Power Spectrum + HistGradientBoosting
+2. Uzamsal Gürültü Artığı Analizi: Multi-Scale High-Pass Noise Residual + Random Forest
+"""
+from __future__ import annotations
+
+import io
+from pathlib import Path
+from typing import Any
+
+import joblib
+import numpy as np
+from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
+from scipy import fftpack, stats
+
+DEFAULT_MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
+SPECTRAL_MODEL_FILENAME = "spectral_2dfft_hgb.joblib"
+SPATIAL_MODEL_FILENAME = "spatial_residual_rf.joblib"
+ANALYSIS_SIZE = (256, 256)
+
+LIMITATIONS_NOTE = (
+    "Bu çıktılar istatistiksel ve makine öğrenmesi tabanlı olasılık tahminleridir; "
+    "görselin kesin olarak yapay zekâ üretimi veya gerçek olduğunu kanıtlamaz. "
+    "Aşırı JPEG sıkıştırması, yeniden boyutlandırma, ekran görüntüsü alma veya "
+    "filtreleme işlemleri spektral ve gürültü izlerini zayıflatabilir. "
+    "GIF dosyalarında yalnızca ilk kare analiz edilir."
+)
+
+
+def _prepare_first_frame(data: bytes) -> Image.Image:
+    """Ham görsel baytlarını açar, EXIF yönünü düzeltir ve ilk kareyi RGB döner."""
+    with Image.open(io.BytesIO(data)) as img:
+        img.seek(0)
+        img.load()
+        rgb = ImageOps.exif_transpose(img).convert("RGB")
+        return rgb.resize(ANALYSIS_SIZE, Image.Resampling.BICUBIC)
+
+
+def extract_spectral_features(rgb_image: Image.Image) -> np.ndarray:
+    """Algoritma 1 Öznitelikleri: 2D-FFT Azimuthal Power Spectrum ve frekans bant oranları."""
+    gray = np.asarray(rgb_image.convert("L"), dtype=np.float64) / 255.0
+    gray = gray - np.mean(gray)
+
+    # 2D Hann penceresi ile kenar sızıntısını (spectral leakage) azalt
+    h, w = gray.shape
+    win_y = np.hanning(h)
+    win_x = np.hanning(w)
+    windowed = gray * np.outer(win_y, win_x)
+
+    f_transform = fftpack.fftshift(fftpack.fft2(windowed))
+    magnitude_spectrum = np.log1p(np.abs(f_transform))
+
+    cy, cx = h // 2, w // 2
+    y_idx, x_idx = np.indices((h, w))
+    r = np.sqrt((x_idx - cx) ** 2 + (y_idx - cy) ** 2)
+    max_r = min(cx, cy)
+
+    # 32 radyal frekans halkası (Azimuthal radial profile)
+    num_bins = 32
+    bin_edges = np.linspace(0, max_r, num_bins + 1)
+    radial_profile = np.zeros(num_bins, dtype=np.float64)
+    for i in range(num_bins):
+        mask = (r >= bin_edges[i]) & (r < bin_edges[i + 1])
+        radial_profile[i] = float(np.mean(magnitude_spectrum[mask])) if np.any(mask) else 0.0
+
+    # Düşük / orta / yüksek frekans enerji oranları ve spektral eğim
+    total_energy = float(np.sum(radial_profile)) + 1e-8
+    low_ratio = float(np.sum(radial_profile[:8])) / total_energy
+    mid_ratio = float(np.sum(radial_profile[8:20])) / total_energy
+    high_ratio = float(np.sum(radial_profile[20:])) / total_energy
+    high_to_low = high_ratio / (low_ratio + 1e-8)
+
+    # Radyal profilin doğrusal eğimi ve yüksek frekans standart sapması
+    x_bins = np.arange(num_bins, dtype=np.float64)
+    slope = float(np.polyfit(x_bins, radial_profile, 1)[0])
+    hf_std = float(np.std(radial_profile[20:]))
+    hf_peak_ratio = float(np.max(radial_profile[20:]) / (np.mean(radial_profile[20:]) + 1e-8))
+
+    extra_stats = np.array(
+        [low_ratio, mid_ratio, high_ratio, high_to_low, slope, hf_std, hf_peak_ratio],
+        dtype=np.float64,
+    )
+    return np.concatenate([radial_profile, extra_stats])
+
+
+def extract_spatial_residual_features(rgb_image: Image.Image) -> np.ndarray:
+    """Algoritma 2 Öznitelikleri: Çok ölçekli yüksek geçiren gürültü artığı ve kanal korelasyonları."""
+    arr = np.asarray(rgb_image, dtype=np.float64) / 255.0
+
+    # Medyan ve Gaussian süzgeçlerle sahne içeriğini bastırıp gürültü artığını çıkar
+    median_img = np.asarray(rgb_image.filter(ImageFilter.MedianFilter(size=3)), dtype=np.float64) / 255.0
+    gauss_img = np.asarray(rgb_image.filter(ImageFilter.GaussianBlur(radius=1.2)), dtype=np.float64) / 255.0
+
+    res_median = arr - median_img
+    res_gauss = arr - gauss_img
+
+    features: list[float] = []
+    for ch in range(3):
+        rm = res_median[:, :, ch].ravel()
+        rg = res_gauss[:, :, ch].ravel()
+        features.extend([
+            float(np.mean(np.abs(rm))),
+            float(np.std(rm)),
+            float(stats.kurtosis(rm, fisher=True, bias=False)),
+            float(stats.skew(rm, bias=False)),
+            float(np.mean(np.abs(rg))),
+            float(np.std(rg)),
+            float(stats.kurtosis(rg, fisher=True, bias=False)),
+        ])
+
+    # RGB kanalları arası gürültü artığı korelasyonları (AI üreteçlerde doğal sensör CFA korelasyonundan sapar)
+    r_flat = res_median[:, :, 0].ravel()
+    g_flat = res_median[:, :, 1].ravel()
+    b_flat = res_median[:, :, 2].ravel()
+
+    def _safe_corr(a: np.ndarray, b: np.ndarray) -> float:
+        if np.std(a) < 1e-9 or np.std(b) < 1e-9:
+            return 0.0
+        val = float(np.corrcoef(a, b)[0, 1])
+        return 0.0 if np.isnan(val) else val
+
+    features.extend([
+        _safe_corr(r_flat, g_flat),
+        _safe_corr(r_flat, b_flat),
+        _safe_corr(g_flat, b_flat),
+    ])
+
+    # Yerel blok (16x16) gürültü varyans homojenliği
+    gray_res = np.mean(res_median, axis=2)
+    blocks = gray_res.reshape(16, 16, 16, 16).swapaxes(1, 2).reshape(-1, 256)
+    block_stds = np.std(blocks, axis=1)
+    features.extend([
+        float(np.mean(block_stds)),
+        float(np.std(block_stds)),
+        float(np.percentile(block_stds, 90) - np.percentile(block_stds, 10)),
+    ])
+
+    return np.asarray(features, dtype=np.float64)
+
+
+def _format_single_prediction(
+    name: str,
+    paradigm: str,
+    ai_probability: float,
+    threshold: float = 0.50,
+) -> dict[str, Any]:
+    prob = float(np.clip(ai_probability, 0.0, 1.0))
+    is_ai = prob >= threshold
+    confidence = prob if is_ai else (1.0 - prob)
+    return {
+        "algorithm": name,
+        "paradigm": paradigm,
+        "label": "ai_generated_suspect" if is_ai else "natural_like",
+        "label_tr": "AI Üretimi Şüphesi" if is_ai else "Doğal Görsel Eğilimi",
+        "ai_probability": round(prob, 4),
+        "natural_probability": round(1.0 - prob, 4),
+        "confidence": round(confidence, 4),
+        "threshold": threshold,
+    }
+
+
+def analyze_ai_forgery(
+    data: bytes,
+    model_dir: str | Path = DEFAULT_MODEL_DIR,
+) -> dict[str, Any]:
+    """Görsel baytlarını iki ayrı AI sahtecilik tespit algoritmasıyla inceler.
+
+    Ortak birleştirme sözleşmesine uygun olarak her zaman:
+    `status`, `method`, `result`, `evidence`, `limitations` alanlarını döner.
+    """
+    method_desc = (
+        "Çift Yöntemli AI Sahtecilik Analizi: "
+        "(1) 2D-FFT Frekans Spektrumu + HistGradientBoosting ve "
+        "(2) Çok Ölçekli Gürültü Artığı (Noise Residual) + Random Forest"
+    )
+
+    if not data:
+        return {
+            "status": "error",
+            "method": method_desc,
+            "result": None,
+            "evidence": ["Boş görsel verisi gönderildi."],
+            "limitations": LIMITATIONS_NOTE,
+        }
+
+    base_dir = Path(model_dir)
+    spectral_path = base_dir / SPECTRAL_MODEL_FILENAME
+    spatial_path = base_dir / SPATIAL_MODEL_FILENAME
+
+    if not spectral_path.exists() or not spatial_path.exists():
+        missing = [
+            p.name for p in (spectral_path, spatial_path) if not p.exists()
+        ]
+        return {
+            "status": "unavailable",
+            "method": method_desc,
+            "result": None,
+            "evidence": [
+                f"Eğitilmiş model ağırlıkları bulunamadı: {', '.join(missing)}. "
+                "Önce `python scripts/train_ai_forensics.py` komutunu çalıştırın."
+            ],
+            "limitations": LIMITATIONS_NOTE,
+        }
+
+    try:
+        rgb_image = _prepare_first_frame(data)
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        return {
+            "status": "error",
+            "method": method_desc,
+            "result": None,
+            "evidence": [f"Görsel çözümlenemedi: {exc}"],
+            "limitations": LIMITATIONS_NOTE,
+        }
+
+    try:
+        spectral_bundle = joblib.load(spectral_path)
+        spatial_bundle = joblib.load(spatial_path)
+
+        spectral_vec = extract_spectral_features(rgb_image).reshape(1, -1)
+        spatial_vec = extract_spatial_residual_features(rgb_image).reshape(1, -1)
+
+        spectral_prob = float(spectral_bundle["model"].predict_proba(spectral_vec)[0][1])
+        spatial_prob = float(spatial_bundle["model"].predict_proba(spatial_vec)[0][1])
+
+        spectral_thresh = float(spectral_bundle.get("threshold", 0.50))
+        spatial_thresh = float(spatial_bundle.get("threshold", 0.50))
+
+        algo1 = _format_single_prediction(
+            name="2D-FFT Spectral Analyzer (HistGradientBoosting)",
+            paradigm="Frekans / Spektral Alan Analizi",
+            ai_probability=spectral_prob,
+            threshold=spectral_thresh,
+        )
+        algo2 = _format_single_prediction(
+            name="Multi-Scale Noise Residual Analyzer (Random Forest)",
+            paradigm="Uzamsal Doku ve Gürültü Artığı Analizi",
+            ai_probability=spatial_prob,
+            threshold=spatial_thresh,
+        )
+
+        ensemble_prob = round((spectral_prob + spatial_prob) / 2.0, 4)
+        agreement = algo1["label"] == algo2["label"]
+
+        evidence = [
+            f"Frekans modeli (2D-FFT) AI olasılığı: %{spectral_prob * 100:.1f} ({algo1['label_tr']}).",
+            f"Gürültü artığı modeli (Spatial Residual) AI olasılığı: %{spatial_prob * 100:.1f} ({algo2['label_tr']}).",
+            (
+                "İki bağımsız algoritma aynı yönde karar verdi (Uzlaşı sağlandı)."
+                if agreement
+                else "İki algoritma farklı eğilimler gösterdi; sonuç düşük güvenle yorumlanmalıdır."
+            ),
+            f"Yüksek/Düşük frekans enerji oranı: {spectral_vec[0, -4]:.4f}; "
+            f"R-G kanal gürültü korelasyonu: {spatial_vec[0, -6]:.4f}.",
+        ]
+
+        return {
+            "status": "ok",
+            "method": method_desc,
+            "result": {
+                "algorithm_1": algo1,
+                "algorithm_2": algo2,
+                "ensemble_ai_probability": ensemble_prob,
+                "consensus": agreement,
+                "summary_label": (
+                    "ai_generated_suspect" if ensemble_prob >= 0.50 else "natural_like"
+                ),
+            },
+            "evidence": evidence,
+            "limitations": LIMITATIONS_NOTE,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "status": "error",
+            "method": method_desc,
+            "result": None,
+            "evidence": [f"Model çıkarımı sırasında hata oluştu: {exc}"],
+            "limitations": LIMITATIONS_NOTE,
+        }

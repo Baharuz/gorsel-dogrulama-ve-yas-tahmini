@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import io
 import unittest
 from PIL import Image, PngImagePlugin
@@ -5,6 +6,11 @@ from app.analysis import inspect_image
 
 
 class MetadataTests(unittest.TestCase):
+    def setUp(self):
+        people = patch('app.analysis.analyze_people', return_value={'status': 'unavailable'})
+        people.start()
+        self.addCleanup(people.stop)
+
     def png(self, fields):
         info = PngImagePlugin.PngInfo()
         for key, value in fields.items():

@@ -5,3 +5,6 @@ __pycache__/
 .coverage
 htmlcov/
 .pytest_cache/
+data/
+*.pt
+*_sonuc.png
