@@ -11,7 +11,7 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
 
-Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. İki AI modelinin web entegrasyonu ve yaş tahmini henüz uygulanmadı; arayüzde planlandı olarak gösterilir.
+Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. İki AI modeli (2D-FFT/HGB ve Noise Residual/RF), YOLOv8n kişi sayımı ve YuNet/FairFace yaş tahmini web analizine entegredir. AI skorları kesin gerçeklik kanıtı değildir.
 
 ## Kurulum
 
@@ -63,11 +63,11 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sın�
 - `GET /api/health`: sağlık kontrolü.
 - `POST /api/analyze`: multipart form içindeki `image` dosyasını inceler.
 
-İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata bulgularını ve planlanan modüllerin durumunu içerir.
+İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata, ai_forensics, people, faces bulgularını ve modüllerin durumunu içerir.
 
 ## Sonraki adımlar
 
-Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. ORB başlangıç sürümü tamamlandı; gerçek örneklerle değerlendirme sıradadır. Yöntem ve sınırlar: [ORB açıklaması](docs/ORB.md). Kullanılacak AI modelleri ve veri setleri henüz seçilmedi.
+Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. ORB başlangıç sürümü tamamlandı; gerçek örneklerle değerlendirme sıradadır. Yöntem ve sınırlar: [ORB açıklaması](docs/ORB.md). AI modelleri ve CIFAKE değerlendirmesi [US3 raporunda](docs/AI_FORENSICS.md) açıklanır.
 
 Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 
