@@ -18,7 +18,7 @@
 <div class="intro">
 <span class="eyebrow">GÖRÜNTÜ ANALİZİ / İLK SÜRÜM</span>
 <h1>Görselin ardındaki<br>ipuçlarını incele.</h1>
-<p>Bir görsel yükle, dosya bilgilerini, metadata işaretlerini, kişi sayısını ve ORB ile kopyalanmış bölge şüphesini incele.</p>
+<p>Bir görsel yükle, dosya bilgilerini, metadata işaretlerini, kişi sayısını, yaş tahminlerini, iki AI modelinin sonuçlarını ve ORB ile kopyalanmış bölge şüphesini incele.</p>
 </div>
 
 <section class="workspace">
@@ -58,6 +58,13 @@
 <img id="orb-preview" alt="ORB şüpheli bölge eşleşmeleri" hidden style="max-width:100%">
 <p id="orb-note" class="small"></p>
 
+<h3>İki AI algoritmasıyla görsel analizi</h3>
+<p id="forensics-status"></p>
+<div id="forensics-models"></div>
+<p id="forensics-consensus" class="small"></p>
+<details><summary>Model bulgularını göster</summary><ul id="forensics-evidence"></ul></details>
+<p id="forensics-note" class="small"></p>
+
 <h3>Kişi tespiti ve sayımı</h3>
 <p id="people-result"></p>
 <img id="people-preview" alt="Tespit edilen kişilerin numaralı kutuları" hidden style="max-width:100%">
@@ -89,14 +96,14 @@ Sonuçlar kesin yaş bilgisi değildir.
 <h3 class="roadmap-title">Geliştirme kapsamındaki modüller</h3>
 <ul class="modules">
 <li>ORB ile kopyalanmış bölge analizi <span>Hazır</span></li>
-<li>İki AI algoritmasıyla sahtecilik analizi <span>Planlandı</span></li>
+<li>İki AI algoritmasıyla sahtecilik analizi <span>Entegre</span></li>
 <li>Kişi sayımı <span>YOLOv8</span></li>
 <li>Yüz tespiti ve yaş tahmini <span>YuNet + FairFace</span></li>
 </ul>
 
 <p class="small">
 ORB analizi, YOLOv8 kişi sayımı ve YuNet + FairFace yüz tespiti ve yaş tahmini modülleri çalışır.
-İki AI sahtecilik modeli geliştirme aşamasındadır.
+İki AI sahtecilik modeli ayrı istatistiksel tahminler üretir; sonuçlar kesin gerçeklik kanıtı değildir.
 </p>
 </div>
 </section>
