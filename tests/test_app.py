@@ -52,6 +52,33 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(result['ai_metadata']['status'], 'no_indicator_found')
         self.assertIn('kanıtlamaz', result['ai_metadata']['note'])
 
+    @patch('app.analysis.analyze_ai_forgery')
+    def test_ai_forensics_api_contract(self, analyze):
+        model = {'label_tr': 'AI Üretimi Şüphesi', 'ai_probability': 0.8, 'threshold': 0.5}
+        analyze.return_value = {'status': 'ok', 'result': {
+            'algorithm_1': model, 'algorithm_2': model,
+            'consensus': True, 'ensemble_ai_probability': 0.8},
+            'evidence': [], 'limitations': 'Kesin kanıt değildir.'}
+        response = self.upload(picture())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['ai_forensics'], analyze.return_value)
+        self.assertEqual(response.json['modules'][1]['status'], 'ready')
+        analyze.assert_called_once()
+        self.assertIn(b'forensics-models', self.client.get('/').data)
+
+    @patch('app.analysis.analyze_ai_forgery')
+    def test_ai_failure_preserves_other_results(self, analyze):
+        for status in ('error', 'unavailable'):
+            with self.subTest(status=status):
+                analyze.return_value = {'status': status, 'result': None,
+                    'evidence': [], 'limitations': ''}
+                response = self.upload(picture())
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json['ai_forensics']['status'], status)
+                self.assertEqual(response.json['modules'][1]['status'], 'unavailable')
+                self.assertIn('forgery', response.json)
+                self.assertIn('ai_metadata', response.json)
+
     def test_fake_extension_rejected(self):
         self.assertEqual(self.upload(io.BytesIO(b'not an image')).status_code, 400)
 
