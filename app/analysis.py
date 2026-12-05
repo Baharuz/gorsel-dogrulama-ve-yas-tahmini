@@ -7,6 +7,7 @@ import warnings
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from app.ai_forensics import analyze_ai_forgery
 from app.metadata import inspect_metadata
 from app.forgery import analyze_copy_move
 from app.people import analyze_people
@@ -90,6 +91,7 @@ def inspect_image(data):
                 image.load()
 
                 forgery = analyze_copy_move(image)
+                ai_forensics = analyze_ai_forgery(data)
 
                 preview = ImageOps.exif_transpose(image).convert('RGB')
                 preview.thumbnail((1200, 1200))
@@ -110,7 +112,7 @@ def inspect_image(data):
             },
             {
                 'name': 'Yapay zekâ ile sahtecilik analizi (iki algoritma)',
-                'status': 'planned'
+                'status': 'ready' if ai_forensics['status'] == 'ok' else 'unavailable'
             },
             {
                 'name': 'Kişi sayımı',
@@ -143,6 +145,7 @@ def inspect_image(data):
                 + base64.b64encode(output.getvalue()).decode()
             ),
             'forgery': forgery,
+            'ai_forensics': ai_forensics,
             'people': people,
             'faces': faces,
             'metadata': metadata,
