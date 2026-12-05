@@ -12,6 +12,44 @@ function clearResults() {
   byId('faces-note').textContent = '';
 }
 
+function renderForensics(analysis) {
+  byId('forensics-models').replaceChildren();
+  byId('forensics-evidence').replaceChildren();
+  byId('forensics-consensus').textContent = '';
+  byId('forensics-note').textContent = analysis?.limitations || '';
+  const result = analysis?.result;
+  byId('forensics-status').textContent = analysis?.status === 'ok' && result
+    ? 'İki modelin tahminleri'
+    : 'AI model analizi şu anda kullanılamıyor.';
+  for (const evidence of analysis?.evidence || []) {
+    const item = document.createElement('li');
+    item.textContent = evidence;
+    byId('forensics-evidence').append(item);
+  }
+  if (analysis?.status !== 'ok' || !result) return;
+  for (const [name, model] of [
+    ['2D-FFT · HistGradientBoosting', result.algorithm_1],
+    ['Noise Residual · Random Forest', result.algorithm_2]
+  ]) {
+    const item = document.createElement('div');
+    item.className = 'face-item';
+    const title = document.createElement('strong');
+    title.textContent = name;
+    const label = document.createElement('p');
+    label.textContent = model.label_tr;
+    const score = document.createElement('p');
+    score.className = 'small';
+    score.textContent = 'AI model skoru: %' + (model.ai_probability * 100).toFixed(1)
+      + ' · Karar eşiği: %' + (model.threshold * 100).toFixed(1);
+    item.append(title, label, score);
+    byId('forensics-models').append(item);
+  }
+  byId('forensics-consensus').textContent = (result.consensus
+    ? 'Modeller aynı yönde karar verdi.'
+    : 'Modeller farklı yönde karar verdi; kesin sonuç çıkarılamaz.')
+    + ' Ortalama AI model skoru: %' + (result.ensemble_ai_probability * 100).toFixed(1);
+}
+
 function renderFaces(faces) {
   byId('faces-list').replaceChildren();
 
@@ -151,6 +189,7 @@ byId('upload-form').addEventListener('submit', async event => {
 
     // Yüz tespiti, yaş tahmini ve kişi eşleştirmesi
     renderFaces(data.faces);
+    renderForensics(data.ai_forensics);
 
     const orb = data.forgery;
 
