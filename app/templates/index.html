@@ -1,29 +1,114 @@
+
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Görsel İz · Görsel analiz</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
 <body>
-<header><a href="/" class="brand">◈ Görsel İz</a><span>Görsel doğrulama ve yaş tahmini</span></header>
+<header>
+<a href="/" class="brand">◈ Görsel İz</a>
+<span>Görsel doğrulama ve yaş tahmini</span>
+</header>
+
 <main>
-<div class="intro"><span class="eyebrow">GÖRÜNTÜ ANALİZİ / İLK SÜRÜM</span><h1>Görselin ardındaki<br>ipuçlarını incele.</h1><p>Bir görsel yükle, dosya bilgilerini, metadata işaretlerini ve ORB ile kopyalanmış bölge şüphesini incele.</p></div>
+<div class="intro">
+<span class="eyebrow">GÖRÜNTÜ ANALİZİ / İLK SÜRÜM</span>
+<h1>Görselin ardındaki<br>ipuçlarını incele.</h1>
+<p>Bir görsel yükle, dosya bilgilerini, metadata işaretlerini, kişi sayısını, yaş tahminlerini, iki AI modelinin sonuçlarını ve ORB ile kopyalanmış bölge şüphesini incele.</p>
+</div>
+
 <section class="workspace">
-<div class="panel"><h2>Görsel yükle</h2><form id="upload-form">
-<label class="upload" for="image"><span class="icon">↥</span><strong>İncelemek istediğin görseli seç</strong><span>JPEG, PNG veya GIF · En fazla 10 MB / 20 MP</span></label>
+<div class="panel">
+<h2>Görsel yükle</h2>
+
+<form id="upload-form">
+<label class="upload" for="image">
+<span class="icon">↥</span>
+<strong>İncelemek istediğin görseli seç</strong>
+<span>JPEG, PNG veya GIF · En fazla 10 MB / 20 MP</span>
+</label>
+
 <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/gif" required>
 <button id="submit" type="submit">Görseli incele <span>→</span></button>
-</form><p class="small">Dosyalar diske kaydedilmez. Analiz bu uygulamanın sunucusunda bellekte yapılır.</p><p id="error" role="alert" hidden></p>
+</form>
+
+<p class="small">Dosyalar diske kaydedilmez. Analiz bu uygulamanın sunucusunda bellekte yapılır.</p>
+<p id="error" role="alert" hidden></p>
 <img id="preview" alt="Yüklenen görselin önizlemesi" hidden>
 </div>
-<div class="panel results" aria-live="polite"><div class="section-title"><h2>İnceleme sonuçları</h2><span class="badge">Dosya analizi</span></div>
+
+<div class="panel results" aria-live="polite">
+<div class="section-title">
+<h2>İnceleme sonuçları</h2>
+<span class="badge">Dosya analizi</span>
+</div>
+
 <p id="empty">Sonuçları görmek için bir görsel yükle.</p>
-<div id="result" hidden><dl id="facts"></dl><h3>ORB ile kopyalanmış bölge analizi</h3><p id="orb-result"></p><p id="orb-counts" class="small"></p><img id="orb-preview" alt="ORB şüpheli bölge eşleşmeleri" hidden style="max-width:100%"><p id="orb-note" class="small"></p><h3>AI metadata incelemesi</h3><p id="ai-result"></p><ul id="ai-evidence"></ul><p id="ai-fields" class="small"></p><p id="ai-note" class="small"></p><details><summary>Metadata alanlarını göster</summary><pre id="metadata"></pre></details><p id="frame-note" class="small"></p></div>
+
+<div id="result" hidden>
+<dl id="facts"></dl>
+
+<h3>ORB ile kopyalanmış bölge analizi</h3>
+<p id="orb-result"></p>
+<p id="orb-counts" class="small"></p>
+<img id="orb-preview" alt="ORB şüpheli bölge eşleşmeleri" hidden style="max-width:100%">
+<p id="orb-note" class="small"></p>
+
+<h3>İki AI algoritmasıyla görsel analizi</h3>
+<p id="forensics-status"></p>
+<div id="forensics-models"></div>
+<p id="forensics-consensus" class="small"></p>
+<details><summary>Model bulgularını göster</summary><ul id="forensics-evidence"></ul></details>
+<p id="forensics-note" class="small"></p>
+
+<h3>Kişi tespiti ve sayımı</h3>
+<p id="people-result"></p>
+<img id="people-preview" alt="Tespit edilen kişilerin numaralı kutuları" hidden style="max-width:100%">
+<p id="people-note" class="small"></p>
+
+<h3>Yüz tespiti ve yaş tahmini</h3>
+<p id="faces-result"></p>
+<div id="faces-list"></div>
+<p id="faces-note" class="small"></p>
+<p class="small">
+Yaş tahminleri FairFace modeli tarafından yaş aralıkları şeklinde üretilir.
+Sonuçlar kesin yaş bilgisi değildir.
+</p>
+
+<h3>AI metadata incelemesi</h3>
+<p id="ai-result"></p>
+<ul id="ai-evidence"></ul>
+<p id="ai-fields" class="small"></p>
+<p id="ai-note" class="small"></p>
+
+<details>
+<summary>Metadata alanlarını göster</summary>
+<pre id="metadata"></pre>
+</details>
+
+<p id="frame-note" class="small"></p>
+</div>
+
 <h3 class="roadmap-title">Geliştirme kapsamındaki modüller</h3>
-<ul class="modules"><li>ORB ile kopyalanmış bölge analizi <span>Hazır</span></li><li>İki AI algoritmasıyla sahtecilik analizi <span>Planlandı</span></li><li>Kişi sayımı <span>Planlandı</span></li><li>Yaş tahmini <span>Planlandı</span></li></ul>
-<p class="small">ORB analizi çalışır. İki AI modeli, kişi sayımı ve yaş tahmini henüz çalıştırılmıyor.</p></div>
+<ul class="modules">
+<li>ORB ile kopyalanmış bölge analizi <span>Hazır</span></li>
+<li>İki AI algoritmasıyla sahtecilik analizi <span>Entegre</span></li>
+<li>Kişi sayımı <span>YOLOv8</span></li>
+<li>Yüz tespiti ve yaş tahmini <span>YuNet + FairFace</span></li>
+</ul>
+
+<p class="small">
+ORB analizi, YOLOv8 kişi sayımı ve YuNet + FairFace yüz tespiti ve yaş tahmini modülleri çalışır.
+İki AI sahtecilik modeli ayrı istatistiksel tahminler üretir; sonuçlar kesin gerçeklik kanıtı değildir.
+</p>
+</div>
 </section>
+
 <footer>Yazılım Sınama ve Kalitesi · Proje II</footer>
-</main></body></html>
+</main>
+</body>
+</html>
