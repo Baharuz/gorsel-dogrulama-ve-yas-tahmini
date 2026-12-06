@@ -11,7 +11,6 @@ from threading import Lock
 
 import cv2
 import numpy as np
-import onnxruntime as ort
 
 _LOG = logging.getLogger(__name__)
 
@@ -78,6 +77,8 @@ def get_age_model():
         raise FileNotFoundError(
             f"Yaş tahmini modeli bulunamadı: {AGE_MODEL_PATH}"
         )
+
+    import onnxruntime as ort
 
     session = ort.InferenceSession(
         str(AGE_MODEL_PATH),
