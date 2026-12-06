@@ -111,6 +111,35 @@ function renderFaces(faces) {
     'Yaş tahminleri kesin yaş bilgisi değildir; modelin tahmin ettiği yaş aralıklarıdır.';
 }
 
+function renderCopyMove(data) {
+  const describe = (name, result) => result.status === 'suspected'
+    ? `${name}: kopyalanmış bölge şüphesi (${result.inlier_count} tutarlı eşleşme).`
+    : result.status === 'no_evidence' ? `${name}: yeterli kopya bulgusu yok.`
+    : `${name}: analiz için yeterli özellik yok.`;
+  byId('copy-result').textContent = `${describe('ORB', data.copy_move)} ${describe('AKAZE', data.akaze)}`;
+  const canvas = byId('copy-canvas');
+  canvas.hidden = true;
+  if (!data.copy_move.regions.length && !data.akaze.regions.length) return;
+  const source = new Image();
+  source.onload = () => {
+    canvas.width = source.naturalWidth;
+    canvas.height = source.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(source, 0, 0);
+    ctx.lineWidth = Math.max(3, canvas.width / 200);
+    for (const [result, color] of [[data.copy_move, '#e63946'], [data.akaze, '#2266ee']]) {
+      ctx.strokeStyle = color;
+      for (const [x1, y1, x2, y2] of result.regions) {
+        const sx = canvas.width / data.analysis_size.width;
+        const sy = canvas.height / data.analysis_size.height;
+        ctx.strokeRect(x1 * sx, y1 * sy, (x2 - x1) * sx, (y2 - y1) * sy);
+      }
+    }
+    canvas.hidden = false;
+  };
+  source.src = data.preview;
+}
+
 byId('image').addEventListener('change', clearResults);
 
 byId('upload-form').addEventListener('submit', async event => {
@@ -190,6 +219,7 @@ byId('upload-form').addEventListener('submit', async event => {
     // Yüz tespiti, yaş tahmini ve kişi eşleştirmesi
     renderFaces(data.faces);
     renderForensics(data.ai_forensics);
+    renderCopyMove(data);
 
     const orb = data.forgery;
 

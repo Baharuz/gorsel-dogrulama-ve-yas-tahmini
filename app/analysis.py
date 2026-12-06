@@ -10,6 +10,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from app.ai_forensics import analyze_ai_forgery
 from app.metadata import inspect_metadata
 from app.forgery import analyze_copy_move
+from app.copy_move import inspect_copy_move
 from app.people import analyze_people
 from app.face_age import analyze_faces
 
@@ -91,6 +92,10 @@ def inspect_image(data):
                 image.load()
 
                 forgery = analyze_copy_move(image)
+                copy_preview = ImageOps.exif_transpose(image).convert('RGB')
+                copy_preview.thumbnail((1200, 1200))
+                akaze = inspect_copy_move(copy_preview, 'AKAZE')
+                orb_photo = inspect_copy_move(copy_preview, 'ORB')
                 ai_forensics = analyze_ai_forgery(data)
 
                 preview = ImageOps.exif_transpose(image).convert('RGB')
@@ -145,6 +150,9 @@ def inspect_image(data):
                 + base64.b64encode(output.getvalue()).decode()
             ),
             'forgery': forgery,
+            'copy_move': orb_photo,
+            'akaze': akaze,
+            'analysis_size': {'width': copy_preview.width, 'height': copy_preview.height},
             'ai_forensics': ai_forensics,
             'people': people,
             'faces': faces,

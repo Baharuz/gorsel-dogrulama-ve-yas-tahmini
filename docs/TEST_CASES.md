@@ -36,3 +36,24 @@ Otomatik testler: `tests/test_person_detector.py`. Standart testlerde model çı
 - Dört istekte model önbelleği: 1 yükleme, 3 tekrar kullanım.
 - JavaScript sözdizimi ve DOM taklidi ile sonuç gösterimi kontrolü geçti; görsel tarayıcı kabul testi ayrıca yapılabilir.
 - Önceden var olan AI sahtecilik testlerinde scikit-learn eğitim/çalıştırma sürüm uyuşmazlığı uyarısı sürüyor; kişi tespiti testleri bu modelleri kullanmaz.
+
+## ORB ve AKAZE fotoğraf doğrulaması — 6 Aralık 2026
+
+`tests/test_copy_move_photos.py` içindeki dört test güncel ana dal ile
+birleştirilmiş kod üzerinde geçti. API testi model analizlerini stub ile
+devre dışı bıraktı; ORB, AKAZE ve analiz boyutu gerçek kodda çalıştı.
+
+| Girdi | ORB | AKAZE |
+|---|---|---|
+| Orijinal meyve fotoğrafı | `no_evidence` | `no_evidence` |
+| Kopyalanmış bölge | `suspected`, iki bölge | `suspected`, iki bölge |
+| Doğal tekrar (satranç tahtası) | `no_evidence` | `no_evidence` |
+
+Döndürülmüş kopya ve küçük/bulanık kopya için önceki PR gözlemleri
+`tests/fixtures` ve ekran kanıtlarında bulunur; bu birleşik koşuda yeniden
+ölçülmediler. Küçük/bulanık kopya her iki yöntemce kaçırılabilir.
+
+Metadata için yapay etiketli PNG/JPEG/GIF testleri geçti; kaynak üretim
+uygulamasından alınmış, doğrulanabilir AI görseli ve onun etiketi silinmiş
+aynı piksel sürümü henüz bu koşuya eklenmedi. Etiket yokluğu görselin gerçek
+olduğunu kanıtlamaz.
