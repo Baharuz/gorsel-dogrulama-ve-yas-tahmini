@@ -53,7 +53,7 @@ Döndürülmüş kopya ve küçük/bulanık kopya için önceki PR gözlemleri
 `tests/fixtures` ve ekran kanıtlarında bulunur; bu birleşik koşuda yeniden
 ölçülmediler. Küçük/bulanık kopya her iki yöntemce kaçırılabilir.
 
-Metadata için yapay etiketli PNG/JPEG/GIF testleri geçti; kaynak üretim
-uygulamasından alınmış, doğrulanabilir AI görseli ve onun etiketi silinmiş
-aynı piksel sürümü henüz bu koşuya eklenmedi. Etiket yokluğu görselin gerçek
-olduğunu kanıtlamaz.
+Metadata için yapay etiketli PNG/JPEG/GIF testleri geçti. Gerçek ComfyUI
+çıktısı ve aynı piksellerin metadata'sı silinmiş sürümü ayrıca denendi;
+sonuçlar [metadata belgesinde](METADATA.md) kayıtlıdır. Etiket yokluğu
+görselin gerçek olduğunu kanıtlamaz.
