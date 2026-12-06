@@ -1,6 +1,6 @@
-# STD — Görsel doğrulama test senaryoları
+# STD — Başlangıç Test Senaryoları
 
-Durum: Fotoğraf senaryoları 1 Aralık 2026 tarihinde yerel uygulamada ve Edge arayüzünde ORB ve AKAZE ile çalıştırıldı. Otomatik testler `tests/test_app.py` ve `tests/test_copy_move_photos.py` içindedir.
+Durum: Taslak. Otomatik testler `tests/test_app.py` içindedir; manuel arayüz kabulü ayrıca yapılmalıdır.
 
 | Kimlik | Girdi / işlem | Beklenen sonuç |
 |---|---|---|
@@ -15,36 +15,45 @@ Durum: Fotoğraf senaryoları 1 Aralık 2026 tarihinde yerel uygulamada ve Edge 
 | TC09 | 20 milyon piksel üstü görsel | Açıklayıcı 400 hatası |
 | TC10 | Ağ bağlantısı kesikken analiz | Hata mesajı; buton tekrar kullanılabilir |
 
-## Gerçek fotoğraf denemeleri
+## Kişi tespiti entegrasyonu
 
-Kaynak fotoğraflar OpenCV örnek veri deposundan alınmıştır: [fruits.jpg](https://github.com/opencv/opencv/blob/master/samples/data/fruits.jpg) ve [left01.jpg](https://github.com/opencv/opencv/blob/master/samples/data/left01.jpg). Kopyalanmış sürüm, `fruits.jpg` içindeki `(0, 275, 125, 400)` piksel bölgesinin `(355, 0)` konumuna yapıştırılmasıyla hazırlandı. Kaynak ve hedef fotoğrafın kendi içindedir. `left01.jpg` fotoğrafındaki satranç tahtası doğal tekrar örneğidir.
+Otomatik testler: `tests/test_person_detector.py`. Standart testlerde model çıktısı taklit edilir; model indirilmez.
 
-| Kimlik | Girdi | Beklenen | ORB | AKAZE | Sonuç |
-|---|---|---|---|---|---|
-| TC11 | [Orijinal meyve fotoğrafı](../tests/fixtures/fruits_original.jpg) | Kopya şüphesi yok | `no_evidence`; 11 aday | `no_evidence`; 0 aday | Geçti |
-| TC12 | [Bölgesi kopyalanmış fotoğraf](../tests/fixtures/fruits_copied.jpg) | İki bölge işaretlenir | `suspected`; 248 tutarlı eşleşme | `suspected`; 38 tutarlı eşleşme | Geçti |
-| TC13 | [Doğal tekrar fotoğrafı](../tests/fixtures/chessboard_natural.jpg) | Kopya şüphesi yok | `no_evidence`; yoğunlaşma %5,6 | `no_evidence`; yoğunlaşma %11,2 | Geçti |
-| TC14 | [Döndürülmüş kopya](../tests/fixtures/fruits_rotated_copy.jpg) | İki bölge işaretlenir | `suspected`; 136 tutarlı eşleşme | `suspected`; 20 tutarlı eşleşme | Geçti |
-| TC15 | [Küçük ve bulanık kopya](../tests/fixtures/fruits_small_blurred_copy.jpg) | Kopya şüphesi | `no_evidence`; 6 aday | `no_evidence`; 0 aday | **Kaçırıldı** |
+| Kimlik | Girdi / işlem | Beklenen sonuç |
+|---|---|---|
+| TC11 | Tek / çoklu kişi kutuları | Kutu sayısıyla eşit kişi sayısı ve açılabilir JPEG |
+| TC12 | Kişi bulunmayan görsel | Başarılı sonuç, sayı 0 |
+| TC13 | Animasyonlu GIF | Yalnızca ilk kare işlenir |
+| TC14 | Bozuk / eksik / desteklenmeyen dosya | Açıklayıcı dosya hatası |
+| TC15 | EXIF yönü içeren telefon fotoğrafı | Yön düzeltildikten sonra tespit |
+| TC16 | Model yükleme veya çıkarım hatası | Kişi modülü kullanılamıyor; sayı null; ORB/metadata devam eder |
+| TC17 | Büyük ve döndürülmüş geçerli JPEG | Tespit girdisinin uzun kenarı en fazla 1200 piksel |
 
-### İşaretli ekran görüntüleri
+### 2 Aralık 2026 doğrulama sonucu
 
-Görüntüler yerel Flask uygulamasına gerçek dosyalar yüklenerek Edge üzerinden alındı. Kırmızı kutular ORB, mavi kutular AKAZE bölgelerini gösterir.
+- `python -m unittest discover -s tests -v`: 32 test geçti, başarısız/atlanan test yok.
+- Gerçek YOLOv8n ile `/api/analyze` üzerinden: Ultralytics [bus.jpg](https://raw.githubusercontent.com/ultralytics/assets/main/im/bus.jpg) örneğinde 3 kişi tespit edildi; aynı örneğin `(40,390,230,910)` kırpımında PNG ve GIF için 1 kişi; düz beyaz JPEG için 0 kişi döndü. Dördü de HTTP 200 ve `people.status=ok` üretti. Çok kişili örnekte kısmen görünen kişiler atlanabilir; bu sonuçlar doğruluk yüzdesi değildir.
+- Dört istekte model önbelleği: 1 yükleme, 3 tekrar kullanım.
+- JavaScript sözdizimi ve DOM taklidi ile sonuç gösterimi kontrolü geçti; görsel tarayıcı kabul testi ayrıca yapılabilir.
+- Önceden var olan AI sahtecilik testlerinde scikit-learn eğitim/çalıştırma sürüm uyuşmazlığı uyarısı sürüyor; kişi tespiti testleri bu modelleri kullanmaz.
 
-![Orijinal fotoğraf sonuç ekranı](evidence/fruits_original_screen.jpg)
+## ORB ve AKAZE fotoğraf doğrulaması — 6 Aralık 2026
 
-![Kopyalanmış bölge sonuç ekranı ve kırmızı kutular](evidence/fruits_copied_screen.jpg)
+`tests/test_copy_move_photos.py` içindeki dört test güncel ana dal ile
+birleştirilmiş kod üzerinde geçti. API testi model analizlerini stub ile
+devre dışı bıraktı; ORB, AKAZE ve analiz boyutu gerçek kodda çalıştı.
 
-![Doğal tekrar sonuç ekranı](evidence/chessboard_natural_screen.jpg)
+| Girdi | ORB | AKAZE |
+|---|---|---|
+| Orijinal meyve fotoğrafı | `no_evidence` | `no_evidence` |
+| Kopyalanmış bölge | `suspected`, iki bölge | `suspected`, iki bölge |
+| Doğal tekrar (satranç tahtası) | `no_evidence` | `no_evidence` |
 
-![Döndürülmüş kopya sonuç ekranı](evidence/fruits_rotated_copy_screen.jpg)
+Döndürülmüş kopya ve küçük/bulanık kopya için önceki PR gözlemleri
+`tests/fixtures` ve ekran kanıtlarında bulunur; bu birleşik koşuda yeniden
+ölçülmediler. Küçük/bulanık kopya her iki yöntemce kaçırılabilir.
 
-![Küçük ve bulanık kopyanın kaçırıldığı sonuç ekranı](evidence/fruits_small_blurred_copy_screen.jpg)
-
-## Hatalı sonuç değerlendirmesi
-
-İlk eşik yalnızca aynı kaydırmaya uyan en az 10 eşleşmeye bakıyordu. Satranç tahtası 92 eşleşmeyle yanlış alarm verdi. Bu 92 eşleşme 1648 adayın yalnızca %5,6'sıydı. Aynı kaydırmadaki eşleşmelerin tüm adaylara oranı için %35 eşiği eklendi; doğal tekrar artık şüpheli sayılmıyor. Kopyalanmış meyve bölgesinde oran %96,5 olduğundan tespit korunuyor.
-
-AKAZE de ilk üç örnekte beklenen sonucu verdi. Döndürülmüş kopyayı iki yöntem buldu. Yaklaşık 125 × 125 piksellik bölge 70 × 70 piksele küçültülüp Gaussian bulanıklığı uygulandığında iki yöntem de kopyayı kaçırdı. Bölge yeterli sayıda güvenilir özellik üretmediği için bu örneği eşik değişikliği tek başına çözmüyor. `no_evidence` sonucu özgünlük kanıtı değildir; iki yöntem de yalnızca şüphe üretir. Bu beş fotoğraf geniş bir doğruluk oranı tahmini için yeterli değildir.
-
-Yeniden üretim: `python -m unittest discover -s tests -v`, `python tests/create_photo_evidence.py`; arayüz ekran görüntüleri için Selenium ve Microsoft Edge kurulu ortamda `python tests/capture_ui_evidence.py`.
+Metadata için yapay etiketli PNG/JPEG/GIF testleri geçti; kaynak üretim
+uygulamasından alınmış, doğrulanabilir AI görseli ve onun etiketi silinmiş
+aynı piksel sürümü henüz bu koşuya eklenmedi. Etiket yokluğu görselin gerçek
+olduğunu kanıtlamaz.

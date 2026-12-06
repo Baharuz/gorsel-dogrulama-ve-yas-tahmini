@@ -10,9 +10,8 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Format, çözünürlük, dosya boyutu ve kare sayısı.
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
-- ORB ve AKAZE eşleşmeleriyle aynı görsel içinde kopyalanmış bölge şüphesi ve işaretli bölgeler.
 
-Yüklenen dosyalar diske kaydedilmez. Metadata işaretleri ile ORB ve AKAZE eşleşmeleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. AI sahtecilik modelleri, kişi sayımı ve yaş tahmini henüz uygulanmadı; arayüzde planlandı olarak gösterilir.
+Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. İki AI modeli (2D-FFT/HGB ve Noise Residual/RF), YOLOv8n kişi sayımı ve YuNet/FairFace yaş tahmini web analizine entegredir. AI skorları kesin gerçeklik kanıtı değildir.
 
 ## Kurulum
 
@@ -49,12 +48,12 @@ Tarayıcıda http://127.0.0.1:5000 adresini açın. Yerel geliştirme sunucusu k
 python -m unittest discover -s tests -v
 ```
 
-Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini, sınır durumlarını ve üç gerçek fotoğraf senaryosunu kontrol eder. Sonuç ve ekran kanıtları [STD test belgesinde](docs/TEST_CASES.md) bulunur.
+Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sınır durumlarını kontrol eder.
 
 ## Yapı
 
 - `app/__init__.py`: uygulama ve HTTP uçları.
-- `app/analysis.py`, `app/copy_move.py`: görsel doğrulama, metadata ve ORB ve AKAZE inceleme katmanı.
+- `app/analysis.py`: görsel doğrulama ve metadata inceleme katmanı.
 - `app/templates/`, `app/static/`: arayüz.
 - `tests/`: otomatik testler.
 - `docs/`: ister takibi ve başlangıç test senaryoları.
@@ -64,10 +63,18 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini, sınır
 - `GET /api/health`: sağlık kontrolü.
 - `POST /api/analyze`: multipart form içindeki `image` dosyasını inceler.
 
-İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata bulgularını ve planlanan modüllerin durumunu içerir.
+İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata, ai_forensics, people, faces bulgularını ve modüllerin durumunu içerir.
 
 ## Sonraki adımlar
 
-Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. Kullanılacak AI modelleri ve veri setleri henüz seçilmedi.
+Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. ORB başlangıç sürümü tamamlandı; gerçek örneklerle değerlendirme sıradadır. Yöntem ve sınırlar: [ORB açıklaması](docs/ORB.md). AI modelleri ve CIFAKE değerlendirmesi [US3 raporunda](docs/AI_FORENSICS.md) açıklanır.
 
 Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
+
+## Kişi tespiti (US5)
+
+Selen'in `person_detector.py` modülü web analizine bağlandı. YOLOv8n yalnızca kişi sınıfını, 0.4 güven eşiğiyle tarar. Sonuçlarda kişi sayısı ve numaralı kutuların çizildiği JPEG gösterilir. Yüklenen görsel bellekte işlenir; EXIF yönü düzeltilir ve uzun kenarı en fazla 1200 piksele indirilir. GIF için ilk kare kullanılır. API `people` alanında durum, sayı, kutular, görselleştirme ve işlenen boyutları döndürür; kutu koordinatları bu boyutlara göredir.
+
+Kurulum: `python -m pip install -r requirements.txt`. İlk kişi analizinde `yolov8n.pt` otomatik indirilir; bu aşamada internet gerekir. Sonraki isteklerde model bellekte tekrar kullanılır. Model indirilemiyor veya çalışmıyorsa diğer analizler devam eder; kişi sayısı sıfır yerine kullanılamıyor olarak raporlanır. Model ağırlıkları ve CLI sonuç görselleri git dışında tutulur. OpenCV için Ultralytics'in kullandığı `opencv-python` paketi seçildi; aynı ortamda headless sürümle birlikte kurmayın.
+
+`python -m unittest discover -s tests -v` model indirmeden çalışır. Kişi testleri model çağrı sözleşmesini, sıfır/tek/çoklu kutuyu, dosya hatalarını, GIF ilk karesini, EXIF yönünü, API entegrasyonunu ve model hatasında diğer sonuçların korunmasını kapsar. Gerçek model örnek denemeleri doğruluk ölçümü veya kapsamlı bir veri seti değerlendirmesi değildir.
