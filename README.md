@@ -11,7 +11,7 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
 
-Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. İki AI modeli (2D-FFT/HGB ve Noise Residual/RF), YOLOv8n kişi sayımı ve YuNet/FairFace yaş tahmini web analizine entegredir. AI skorları kesin gerçeklik kanıtı değildir.
+Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazırdır. İki AI sahtecilik modeli (2D-FFT/HGB ve Noise Residual/RF), YOLOv8n kişi sayımı ve YuNet/FairFace yaş tahmini web analizine entegredir. AI modelleri için gerekli eğitilmiş `models/*.joblib` dosyaları bulunmadığında ilgili modüller kullanılamıyor olarak gösterilir. AKAZE henüz uygulanmamıştır ve arayüzde planlandı olarak gösterilir. AI skorları kesin gerçeklik kanıtı değildir.
 
 ## Kurulum
 
@@ -48,7 +48,7 @@ Tarayıcıda http://127.0.0.1:5000 adresini açın. Yerel geliştirme sunucusu k
 python -m unittest discover -s tests -v
 ```
 
-Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sınır durumlarını kontrol eder.
+Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini, sınır durumlarını, modül hata yalıtımını ve JSON hata yanıtlarını kontrol eder. `tests/test_ui_browser.py` Playwright ve Chromium varsa yükleniyor/hata/boş sonuç/mobil taşma/klavye odağı durumlarını gerçek tarayıcıda dener; yoksa atlanır (`python -m pip install playwright && python -m playwright install chromium`).
 
 ## Yapı
 
@@ -63,7 +63,7 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sın�
 - `GET /api/health`: sağlık kontrolü.
 - `POST /api/analyze`: multipart form içindeki `image` dosyasını inceler.
 
-İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata, ai_forensics, people, faces bulgularını ve modüllerin durumunu içerir.
+İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi ve metadata, AI sahtecilik, ORB, kişi tespiti ve yüz/yaş tahmini modüllerinin sonuçlarını içerir. `modules` listesi her modülün gerçek durumunu `ready`, `planned` veya `unavailable` olarak bildirir. Bir modül hata verirse yalnızca ilgili modül hata durumuna geçer; diğer analiz sonuçları korunur. API hataları JSON biçiminde döndürülür.
 
 ## Sonraki adımlar
 
