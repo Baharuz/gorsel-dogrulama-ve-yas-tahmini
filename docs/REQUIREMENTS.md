@@ -9,7 +9,7 @@ Kaynak: Kullanıcının sağladığı “Proje II.docx”. Puanlar belgedeki hal
 | US3 — En az iki AI algoritmasıyla sahtecilik tespiti | 10 | İki eğitilmiş model web API ve arayüzüne entegre; kabul testi bekliyor | İki ayrı yöntemin sonuçları, veri ayrımı ve ölçülen başarı değerleri |
 | US4 — Dosya yapısında AI etiketi incelemesi | 10 | Kısmen hazır | Metin metadata / EXIF taraması hazır; örnek dosya kapsamı genişletilecek. C2PA desteği yok |
 | US5 — Kişi sayımı | 10 | YOLOv8n web entegrasyonu ve otomatik testler hazır | Çok kişili ve kişisiz örneklerde kişi tespiti ve sayımı; yüz sayısı ile karıştırılmayacak |
-| US6 — Kişilerin yaş tahmini | 10 | YuNet/FairFace entegre; kabul testi bekliyor | Uygun yüzlerde kişiyle ilişkilendirilmiş yaklaşık yaş; tespit edilemeyen yüz için açıklayıcı durum |
+| US6 — Kişilerin yaş tahmini | 10 | YuNet/FairFace entegre; 5 otomatik test başarılı; 25 yüz üzerinde manuel çalışma testi yapıldı | Uygun yüzlerde kişiyle ilişkilendirilmiş yaklaşık yaş; yaş modeli hatasında açıklayıcı durum; gerçek yaş doğruluğunun ayrıca değerlendirilmesi |
 | Yazılım şartnamesi / sözleşme | 3 | Planlandı | Kapsam, taraflar, kabul ölçütleri ve ekler |
 | TaskBoard | 2 | Planlandı | GitHub Projects üzerinde görevler ve durumlar |
 | UI/UX ve mimari | 2 | Başlangıç hazır | Kullanılabilirlik incelemesi; katmanların geliştirilmesi |
