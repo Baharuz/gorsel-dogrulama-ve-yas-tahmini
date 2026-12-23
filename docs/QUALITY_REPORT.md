@@ -26,6 +26,12 @@ Aşağıdaki analiz metrikleri 21 Aralık 2026 tarihindeki taramaya aittir;
 sunucunun yeniden başlatılması yeni bir analiz çalıştırmaz. Analiz geçmişinin
 erişilebilirliği, yerel SonarQube veri dizininin korunmasına bağlıdır.
 
+Bu sonuçlar tarihsel bir anlık görüntüdür. Tarama sonrasında uygulama ve test
+kodu değişti; `sonar-project.properties` da coverage raporunu içerecek şekilde
+güncellendi. Bu nedenle aşağıdaki eski ölçümler güncel kaynak kodun veya yeni
+tarama yapılandırmasının sonucu olarak yorumlanmamalıdır. Yeni yapılandırma ile
+tarama henüz doğrulanmadı.
+
 ### Analiz kapsamı
 
 `sonar-project.properties` dosyasına göre SonarScanner kaynak olarak
@@ -41,11 +47,13 @@ erişilebilirliği, yerel SonarQube veri dizininin korunmasına bağlıdır.
 | `.venv/`, `models/`, önbellekler, YOLO `.pt` ağırlıkları | Hariç |
 | README ve Markdown dokümanları | Kod analizi kapsamı dışında |
 
-Tarama **19 dosyayı indeksledi**; raporlanan dil sayıları 16 Python ve 2
-JavaScript dosyasıydı. Bu nedenle “tüm proje” ifadesi tüm depo dosyalarının
-analiz edildiği anlamına gelmez. Uygulama kaynakları ve testler tarandı;
-model ağırlıkları ve dokümanlar taranmadı. Bu, kod kalitesi taraması için
-beklenen bir kapsam ayrımıdır.
+Kaydedilen tarama notunda **19 dosyanın indekslendiği**, dil sayılarının ise
+16 Python ve 2 JavaScript olduğu yazıyor. Bu dil sayıları 18 dosya eder; fark
+bu rapor hazırlanırken bağımsız olarak açıklığa kavuşturulamadı. Dosya
+sayılarını yeniden tarama çıktısı görülene kadar doğrulanmamış kabul edin.
+“Tüm proje” ifadesi de tüm depo dosyalarının analiz edildiği anlamına gelmez.
+Uygulama kaynakları ve testler tarandı; model ağırlıkları ve dokümanlar
+kod analizi kapsamı dışındaydı.
 
 SonarQube yapılandırılmış uygulama ve test kodunu analiz edebilir; tüm depo
 dosyalarını veya model ağırlıklarını analiz etmez ve depoyu sürekli izlemez.
@@ -140,13 +148,15 @@ değildir. Coverage ölçütünü raporlamak için testleri coverage aracıyla
 - SonarScanner, `app/face_age.py`, `tests/test_face_age.py` ve
   `person_detector.py` için git blame bilgisinin bulunmadığı uyarısını verdi.
   İlgili düzenlemeler tarama sırasında commit edilmemişti.
-- Bu rapordaki metrikler 21 Aralık 2026 tarihli taramadan alınmıştır; daha
-  sonraki kaynak değişiklikleri bu sonuçlara dahil değildir.
+- Bu rapordaki metrikler 21 Aralık 2026 tarihli taramadan alınmıştır. Daha
+  sonraki API/arayüz entegrasyonu, testler ve SonarQube yapılandırması bu
+  sonuçlara dahil değildir.
 - Tarama için üretilen analiz token'ı tarama sonrası iptal edildi.
 - Yerel SonarQube Community Build embedded H2 veritabanı kullanır; sunucu
   değerlendirme amaçlıdır. Tarama geçmişinin korunması yerel veri dizinine
   bağlıdır.
-- Proje tarama ayarları `sonar-project.properties` dosyasındadır.
+- Sonraki tarama ayarları `sonar-project.properties` dosyasındadır; bu dosyanın
+  güncel sürümüyle yeni analiz alınmadı.
 
 **Sonuç:** SonarQube kalite analizi çalıştırılmış ve ana pano çıktısı
 alınmıştır. Ancak güvenlik bulgusu henüz incelenmediği ve coverage raporu

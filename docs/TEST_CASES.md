@@ -96,5 +96,9 @@ denemesi doğruluk oranı değildir; kişi sayısının beklenen değerini ve ya
 aralıklarının doğruluğunu farklı, etiketli örneklerle ayrıca değerlendirin.
 
 Aynı örnekle isteğe bağlı gerçek YOLO ve yaş testleri etkinleştirilerek tüm
-paket yeniden çalıştırıldı: **40 test geçti, başarısız veya atlanan test yok**.
+paket yeniden çalıştırıldı: **47 test geçti, başarısız veya atlanan test yok**.
 Komut ve ortam değişkenleri yukarıdaki PowerShell bölümündedir.
+
+Aynı örnek `/api/analyze` uç noktasına ayrıca gönderildi. HTTP 200 yanıtında
+iki AI sahtecilik algoritması da `ok`, kişi sayımı 4 ve yüz analizi 2 sonucu
+döndürdü. Bu tek görseldeki AI sınıflandırma çıktısı doğruluk ölçümü değildir.

@@ -11,7 +11,14 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
 
-Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi, YOLO ile kişi sayımı ve YuNet + FairFace ile yüz başına yaş aralığı tahmini analiz akışına bağlıdır. İki AI sahtecilik modeli eğitilmiş ve ayrı bir Python modülünde çalışabilir; henüz `/api/analyze` akışına veya arayüze bağlanmamıştır.
+Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları
+gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile
+kopyalanmış bölge şüphesi, iki AI sahtecilik modeli (2D-FFT/HGB ve Noise
+Residual/RF), YOLOv8m kişi sayımı ve YuNet/FairFace yaş tahmini web analizine
+entegredir. AI modelleri için gerekli eğitilmiş `models/*.joblib` dosyaları
+bulunmadığında ilgili modüller kullanılamıyor olarak gösterilir. AKAZE henüz
+uygulanmamıştır ve arayüzde planlandı olarak gösterilir. AI skorları kesin
+gerçeklik kanıtı değildir.
 
 ## Kurulum
 
@@ -48,7 +55,7 @@ Tarayıcıda http://127.0.0.1:5000 adresini açın. Yerel geliştirme sunucusu k
 python -m unittest discover -s tests -v
 ```
 
-Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sınır durumlarını kontrol eder.
+Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini, sınır durumlarını, modül hata yalıtımını, JSON API yanıtlarını ve `tests/test_white_box.py` içindeki kod dallarını kontrol eder.
 
 ## Yapı
 
@@ -63,11 +70,16 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sın�
 - `GET /api/health`: sağlık kontrolü.
 - `POST /api/analyze`: multipart form içindeki `image` dosyasını inceler.
 
-İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata bulgularını, kişi kutularını ve yüz başına yaş aralığı tahminlerini içerir. AI sahtecilik modelleri ana API yanıtında henüz yer almaz.
+İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel
+bilgilerini, JPEG önizlemeyi ve metadata, AI sahtecilik, ORB, kişi tespiti ve
+yüz/yaş tahmini modüllerinin sonuçlarını içerir. `modules` listesi her modülün
+gerçek durumunu `ready`, `planned` veya `unavailable` olarak bildirir. Bir
+modül hata verirse yalnızca ilgili modül hata durumuna geçer; diğer analiz
+sonuçları korunur. API hataları JSON biçiminde döndürülür.
 
 ## Sonraki adımlar
 
-Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. ORB başlangıç sürümü tamamlandı; gerçek örneklerle değerlendirme sıradadır. Yöntem ve sınırlar: [ORB açıklaması](docs/ORB.md). Kullanılacak AI modelleri ve veri setleri henüz seçilmedi.
+Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. ORB başlangıç sürümü tamamlandı; gerçek örneklerle değerlendirme sıradadır. Yöntem ve sınırlar: [ORB açıklaması](docs/ORB.md). AI modelleri ve CIFAKE değerlendirmesi [US3 raporunda](docs/AI_FORENSICS.md) açıklanır.
 
 Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 
@@ -77,7 +89,11 @@ Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 
 Kurulum: `python -m pip install -r requirements.txt`. Varsayılan `yolov8m.pt` bulunamazsa ilk kişi analizinde otomatik indirilir; bu aşamada internet gerekir. Sonraki isteklerde model bellekte tekrar kullanılır. Model indirilemiyor veya çalışmıyorsa diğer analizler devam eder; kişi sayısı sıfır yerine kullanılamıyor olarak raporlanır. Model ağırlıkları ve CLI sonuç görselleri git dışında tutulur. OpenCV için Ultralytics'in kullandığı `opencv-python` paketi seçildi; aynı ortamda headless sürümle birlikte kurmayın.
 
-`python -m unittest discover -s tests -v` model indirmeden çalışır. Kişi testleri model çağrı sözleşmesini, sıfır/tek/çoklu kutuyu, dosya hatalarını, GIF ilk karesini, EXIF yönünü, API entegrasyonunu ve model hatasında diğer sonuçların korunmasını kapsar. Gerçek model örnek denemeleri doğruluk ölçümü veya kapsamlı bir veri seti değerlendirmesi değildir.
+`python -m unittest discover -s tests -v` model indirmeden çalışır. Kişi
+testleri model çağrı sözleşmesini, sıfır/tek/çoklu kutuyu, dosya hatalarını,
+GIF ilk karesini, EXIF yönünü, API entegrasyonunu ve model hatasında diğer
+sonuçların korunmasını kapsar. Gerçek model örnek denemeleri doğruluk ölçümü
+veya kapsamlı bir veri seti değerlendirmesi değildir.
 
 ### Gerçek YOLO, yüz ve yaş modeli testi
 
