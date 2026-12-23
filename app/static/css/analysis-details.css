@@ -1,0 +1,347 @@
+/* ==========================================================================
+   Görsel İz — Ek analiz ayrıntıları (#analysis-details)
+   --------------------------------------------------------------------------
+   Prototipin MD3 token'larıyla (theme.css) ve temel bileşen sınıflarıyla
+   (.kv, .badge, .section-title) uyumludur. Bu katman yalnızca sonuç ekranının
+   ALTINDA yer alan "tüm ek analizler" kapsayıcısını biçimlendirir; JS bu
+   kapsayıcıyı doldurur, boşken [hidden] kalır.
+
+   DOM sözleşmesi (özet):
+     #analysis-details[hidden]            → kapsayıcı (JS: hidden kaldırır)
+     #analysis-details-title              → başlık
+     #details-summary.badge               → kısa özet rozeti (opsiyonel)
+     #details-toggle                      → aç/kapat düğmesi (aria-expanded)
+     #analysis-details-body               → gövde (toggle ile gizlenir)
+     #details-empty                       → "ayrıntı yok" mesajı
+     article.details__group[id="detail-*"][hidden] → her analiz grubu
+     tbody[id="detail-*-rows"]            → .kv tablo satırları
+     p.details__note[id="detail-*-note"]  → grup açıklaması (opsiyonel)
+   ========================================================================== */
+
+/* ==========================================================================
+   GİZLİ ÖĞELER — prototipin display:flex kurallarını ezer
+   --------------------------------------------------------------------------
+   app.css'te .preview, .file-meta ve .overlay-controls display:flex tanımlıyor;
+   bu kural [hidden] niteliğinin UA varsayılanını (display:none) ezip seçim
+   öncesinde önizleme, dosya bilgisi, kaplama anahtarları ve tarama efektinin
+   boş/görünür kalmasına yol açıyordu. Sınıf + nitelik seçicisi (0,2,0)
+   .preview (0,1,0) kuralından daha güçlü olduğu için !important gerekmez;
+   böylece JS'in satır içi display atamaları da ezilmez.
+   JS bu öğeleri yalnızca `element.hidden = bool` ile denetler.
+   Sekme (.tab-panel) ve yazdırma kuralları bilinçli olarak dokunulmadı.
+   ========================================================================== */
+
+.preview[hidden],
+.file-meta[hidden],
+.overlay-controls[hidden],
+#details-summary[hidden],
+.scan[hidden] {
+  display: none;
+}
+
+/* ---------- Kapsayıcı ---------- */
+
+.details {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-card);
+  animation: details-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.details[hidden] {
+  display: none;
+}
+
+.details__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.details__header .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  margin-right: auto;
+  color: var(--md-sys-color-on-surface);
+}
+
+.details__header .section-title md-icon {
+  --md-icon-size: 20px;
+  color: var(--md-sys-color-primary);
+}
+
+.details__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.details__body[hidden] {
+  display: none;
+}
+
+/* ---------- Izgara ve gruplar ---------- */
+
+.details__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.details__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--md-sys-color-surface-container-low, var(--md-sys-color-surface-container));
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--radius-s);
+  animation: details-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.details__group[hidden] {
+  display: none;
+}
+
+/* İlk satırı tam genişlik kaplayan gruplar (tablo ağır içerik) */
+.details__group--wide {
+  grid-column: 1 / -1;
+}
+
+.details__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--md-sys-color-on-surface);
+}
+
+.details__title md-icon {
+  --md-icon-size: 18px;
+  color: var(--md-sys-color-primary);
+}
+
+.details__note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.details__note[hidden] {
+  display: none;
+}
+
+/* ---------- Tablolar (.kv ile birlikte kullanılır) ---------- */
+
+.details__table {
+  font-size: 0.84rem;
+}
+
+.details__table th,
+.details__table td {
+  padding: 7px 2px;
+}
+
+.details__table th {
+  width: 46%;
+  font-weight: 500;
+}
+
+.details__table td {
+  font-weight: 600;
+  word-break: break-word;
+}
+
+/* Sayısal / teknik değerler */
+.details__table td.is-mono,
+.details__mono,
+.details code {
+  font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Değer renk durumları: risk/olasılık DEĞİL, yalnızca yön göstergesi */
+.details__table td.is-ok { color: var(--color-ok); }
+.details__table td.is-warn { color: var(--color-warn); }
+.details__table td.is-danger { color: var(--color-danger); }
+.details__table td.is-muted { color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+
+/* ---------- Rozetler / çipler (ek etiketler) ---------- */
+
+.details__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--md-sys-shape-corner-full, 999px);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.chip md-icon {
+  --md-icon-size: 14px;
+}
+
+.chip--ok     { background: var(--color-ok-bg);     color: var(--color-ok); }
+.chip--warn   { background: var(--color-warn-bg);   color: var(--color-warn); }
+.chip--danger { background: var(--color-danger-bg); color: var(--color-danger); }
+.chip--info   { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-surface); }
+
+/* ---------- Boş durum ---------- */
+
+.details__empty {
+  margin: 0;
+  padding: var(--space-3);
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--radius-s);
+}
+
+.details__empty[hidden] {
+  display: none;
+}
+
+/* ---------- Animasyon ---------- */
+
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details,
+  .details__group {
+    animation: none;
+  }
+}
+
+/* ---------- Mobil ---------- */
+
+@media (max-width: 640px) {
+  .details {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .details__grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .details__header {
+    gap: var(--space-2);
+  }
+
+  .details__header .section-title {
+    font-size: 0.74rem;
+  }
+
+  .details__table th {
+    width: 50%;
+  }
+}
+
+/* ==========================================================================
+   MOBİL SEKME ŞERİDİ (≤560px) — AI analizi / ORB sekmelerine erişim
+   --------------------------------------------------------------------------
+   Ölçüm (Edge 390×844): `md-tabs` host'unda app.css'teki overflow-x:auto'ya
+   rağmen şerit kaydırılamıyor (clientWidth = scrollWidth = 316px); 5 sekme
+   584px'e taşıyor. Taşan sekmeler ızgara sütununun min-content genişliğini
+   581px'e çıkarıyor, kartlar viewport'tan taşıyor ve 3./4. sekmeler kart
+   dışında kalıyor. Bu yüzden tap/click hit-test'i sekmeye değil, üstte kalan
+   yükleme kartına / kart başlığına düşüyor ("intercepts pointer events").
+   Çözüm: (1) ızgara/kart min-width:0 ile blowout engellenir, (2) sekme
+   etiketleri ikonlar gizlenip dolgu küçültülerek 390px'e sığdırılır; taşma
+   kalmadığı için kaydırma gerekmez ve hit-test doğru sekmeye düşer.
+   ========================================================================== */
+
+@media (max-width: 560px) {
+  /* `1fr` = minmax(auto, 1fr): auto minimumu tek bir taşan çocukla sütunu
+     şişirir. minmax(0, 1fr) + min-width:0 ile sütun daima kapsayıcıya sığar. */
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .layout > *,
+  .card {
+    min-width: 0;
+  }
+
+  #result-tabs {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Material sekme öğeleri :host üzerinden min-width/flex dayatıyor → !important */
+  #result-tabs md-primary-tab {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    padding-inline: 6px;
+    letter-spacing: 0;
+  }
+}
+
+/* Çok dar ekran (≤480px): sekme ikonları da yer kaplamasın, etiketler sığsın.
+   390px'te ikonlarla 5 sekme ~396px, ikonsuz ~286px; kart içeriği 316px. */
+@media (max-width: 480px) {
+  #result-tabs md-primary-tab md-icon {
+    display: none;
+  }
+}
+
+/* ---------- Yazdırma ---------- */
+
+@media print {
+  .details {
+    box-shadow: none;
+    border-color: #b9b9b9;
+    animation: none;
+    break-inside: avoid;
+  }
+
+  .details__group {
+    animation: none;
+    break-inside: avoid;
+  }
+
+  #details-toggle {
+    display: none;
+  }
+
+  .details__body[hidden] {
+    display: flex;
+  }
+}

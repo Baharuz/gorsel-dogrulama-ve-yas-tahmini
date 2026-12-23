@@ -1,12 +1,19 @@
-"""AI tabanlı görsel sahtecilik tespiti modülü 
+"""AI tabanlı görsel sahtecilik tespiti modülü
 
-İki bağımsız yöntem kullanır:
-1. Frekans Alanı Analizi: 2D-FFT Azimuthal Power Spectrum + HistGradientBoosting
-2. Uzamsal Gürültü Artığı Analizi: Multi-Scale High-Pass Noise Residual + Random Forest
+Üç bağımsız yöntem kullanır:
+1. Detectra v3: ONNX sınıflandırıcı (model varsa ana sonuç)
+2. Frekans Alanı Analizi: 2D-FFT Azimuthal Power Spectrum + HistGradientBoosting
+3. Uzamsal Gürültü Artığı Analizi: Multi-Scale High-Pass Noise Residual + Random Forest
+
+Detectra modeli varsa ana sonuç Detectra olarak kalır; 2+3 numaralı eğitilmiş ikili
+aynı istekte paralel çalıştırılıp `comparison` alanında kendi tam sonuç nesnesi
+(status/result/evidence/limitations) olarak sunulur. Detectra yoksa eski ana akış
+(2+3 ikilisi) birebir korunur. İki kol birbirinden izoledir: biri çökse diğeri raporlanır.
 """
 from __future__ import annotations
 
 import io
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -198,38 +205,28 @@ def _format_single_prediction(
     }
 
 
-def analyze_ai_forgery(
-    data: bytes,
-    model_dir: str | Path = DEFAULT_MODEL_DIR,
-) -> dict[str, Any]:
-    """Görsel baytlarını iki ayrı AI sahtecilik tespit algoritmasıyla inceler.
-
-    Ortak birleştirme sözleşmesine uygun olarak her zaman:
-    `status`, `method`, `result`, `evidence`, `limitations` alanlarını döner.
-    """
-    method_desc = (
+def _pair_method_desc() -> str:
+    return (
         "Çift Yöntemli AI Sahtecilik Analizi: "
         "(1) 2D-FFT Frekans Spektrumu + HistGradientBoosting ve "
         "(2) Çok Ölçekli Gürültü Artığı (Noise Residual) + Random Forest"
     )
 
-    if not data:
-        return {
-            "status": "error",
-            "method": method_desc,
-            "result": None,
-            "evidence": ["Boş görsel verisi gönderildi."],
-            "limitations": LIMITATIONS_NOTE,
-        }
 
-    base_dir = Path(model_dir)
-    detectra_path = base_dir / DETECTRA_MODEL_FILENAME
-    if detectra_path.exists():
-        try:
-            return _analyze_detectra(data, detectra_path)
-        except (OSError, ValueError) as exc:
-            return {"status": "error", "method": "Detectra v3", "result": None,
-                    "evidence": [f"Görsel çözümlenemedi: {exc}"], "limitations": LIMITATIONS_NOTE}
+def _analyze_trained_pair(
+    data: bytes, base_dir: Path, allow_unvalidated_input: bool = False
+) -> dict[str, Any]:
+    """Eğitilmiş ikili (2D-FFT HGB + Spatial Residual RF) — eski ana akış.
+
+    Detectra yoksa bu çıktı ana sonuçtur; Detectra varsa aynı çıktı `comparison`
+    alanında sunulur. Davranış ve metinler eski akışla birebir aynıdır.
+
+    `allow_unvalidated_input=True` yalnızca Detectra yanındaki karşılaştırma
+    yolunda kullanılır: 32×32 CIFAKE dışı girdilerde de model gerçekten
+    çalıştırılır, ancak sonuç `validated_input: False` ve `inconclusive`
+    etiketiyle "doğrulanmamış girdi" olarak işaretlenir.
+    """
+    method_desc = _pair_method_desc()
     spectral_path = base_dir / SPECTRAL_MODEL_FILENAME
     spatial_path = base_dir / SPATIAL_MODEL_FILENAME
 
@@ -259,7 +256,8 @@ def analyze_ai_forgery(
                 "evidence": [f"Hareketli GIF ({frame_count} kare): ilk kare tüm animasyonu temsil etmez; AI yüzdesi hesaplanmadı."],
                 "limitations": LIMITATIONS_NOTE,
             }
-        if max(source_size) > 32:
+        validated_input = max(source_size) <= 32
+        if not validated_input and not allow_unvalidated_input:
             return {
                 "status": "unavailable", "method": method_desc, "result": None,
                 "evidence": ["Model yalnızca 32×32 kaynaklı CIFAKE görsellerinde sınandı; bu görsel için güvenilir AI yüzdesi hesaplanmadı."],
@@ -315,21 +313,37 @@ def analyze_ai_forgery(
             f"Yüksek/Düşük frekans enerji oranı: {spectral_vec[0, -4]:.4f}; "
             f"R-G kanal gürültü korelasyonu: {spatial_vec[0, -6]:.4f}.",
         ]
+        if not validated_input:
+            evidence.append(
+                "Doğrulanmamış girdi: modeller yalnızca 32×32 kaynaklı CIFAKE "
+                "görsellerinde sınandı; bu görsel yeniden boyutlandırılarak "
+                "değerlendirildi ve sonuç kesin karar olarak yorumlanmamalıdır."
+            )
+            evidence.append(
+                "Bu skorlar ham deneysel çıktıdır; ana AI kararına (Detectra) "
+                "katılmaz, yalnız bilgi amaçlı raporlanır."
+            )
+
+        result: dict[str, Any] = {
+            "algorithm_1": algo1,
+            "algorithm_2": algo2,
+            "ensemble_ai_probability": ensemble_prob,
+            "consensus": agreement,
+            "validated_input": validated_input,
+            "summary_label": (
+                ("ai_generated_suspect" if ensemble_prob >= 0.50 else "natural_like")
+                if validated_input else "inconclusive"
+            ),
+        }
+        if not validated_input:
+            # Ham deneysel skor: ana karara (Detectra) katılmaz.
+            result["experimental"] = True
+            result["contributes_to_decision"] = False
 
         return {
             "status": "ok",
             "method": method_desc,
-            "result": {
-                "algorithm_1": algo1,
-                "algorithm_2": algo2,
-                "ensemble_ai_probability": ensemble_prob,
-                "consensus": agreement,
-                "validated_input": max(source_size) <= 32,
-                "summary_label": (
-                    ("ai_generated_suspect" if ensemble_prob >= 0.50 else "natural_like")
-                    if max(source_size) <= 32 else "inconclusive"
-                ),
-            },
+            "result": result,
             "evidence": evidence,
             "limitations": LIMITATIONS_NOTE,
         }
@@ -341,3 +355,112 @@ def analyze_ai_forgery(
             "evidence": [f"Model çıkarımı sırasında hata oluştu: {exc}"],
             "limitations": LIMITATIONS_NOTE,
         }
+
+
+def _safe_detectra(data: bytes, detectra_path: Path) -> dict[str, Any]:
+    """Detectra ana sonucu; hata olsa bile istisna sızdırmaz."""
+    try:
+        return _analyze_detectra(data, detectra_path)
+    except (OSError, ValueError) as exc:
+        return {
+            "status": "error",
+            "method": "Detectra v3",
+            "result": None,
+            "evidence": [f"Görsel çözümlenemedi: {exc}"],
+            "limitations": LIMITATIONS_NOTE,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "status": "error",
+            "method": "Detectra v3",
+            "result": None,
+            "evidence": [f"Detectra çıkarımı sırasında hata oluştu: {exc}"],
+            "limitations": LIMITATIONS_NOTE,
+        }
+
+
+def _safe_trained_pair(
+    data: bytes, base_dir: Path, allow_unvalidated_input: bool = False
+) -> dict[str, Any]:
+    """Eğitilmiş ikili (comparison) sonucu; hata olsa bile istisna sızdırmaz."""
+    try:
+        return _analyze_trained_pair(
+            data, base_dir, allow_unvalidated_input=allow_unvalidated_input
+        )
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "status": "error",
+            "method": _pair_method_desc(),
+            "result": None,
+            "evidence": [f"Model çıkarımı sırasında hata oluştu: {exc}"],
+            "limitations": LIMITATIONS_NOTE,
+        }
+
+
+def _future_result(future: Future, method: str) -> dict[str, Any]:
+    """Beklenmedik durumlarda bile sözleşmeye uygun sonuç döner."""
+    try:
+        return future.result()
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "status": "error",
+            "method": method,
+            "result": None,
+            "evidence": [f"Sahtecilik analizi sırasında hata oluştu: {exc}"],
+            "limitations": LIMITATIONS_NOTE,
+        }
+
+
+def _run_detectra_with_comparison(
+    data: bytes,
+    detectra_path: Path,
+    base_dir: Path,
+) -> dict[str, Any]:
+    """Detectra (ana) + eğitilmiş ikili (comparison) aynı istekte paralel çalışır."""
+    with ThreadPoolExecutor(
+        max_workers=2,
+        thread_name_prefix="ai-forensics",
+    ) as pool:
+        primary_future = pool.submit(_safe_detectra, data, detectra_path)
+        # Detectra varken ikili, doğrulanmamış girdide de gerçekten çalışır;
+        # sonuç validated_input=False + inconclusive olarak işaretlenir.
+        comparison_future = pool.submit(
+            _safe_trained_pair, data, base_dir, True
+        )
+        primary = _future_result(primary_future, "Detectra v3")
+        comparison = _future_result(comparison_future, _pair_method_desc())
+
+    primary["comparison"] = comparison
+    return primary
+
+
+def analyze_ai_forgery(
+    data: bytes,
+    model_dir: str | Path = DEFAULT_MODEL_DIR,
+) -> dict[str, Any]:
+    """Görsel baytlarını AI sahtecilik tespit algoritmalarıyla inceler.
+
+    Ortak birleştirme sözleşmesine uygun olarak her zaman:
+    `status`, `method`, `result`, `evidence`, `limitations` alanlarını döner.
+
+    Detectra modeli varsa ana sonuç Detectra'dır ve eğitilmiş ikili
+    (`_analyze_trained_pair`) `comparison` alanında ayrıca raporlanır.
+    Detectra yoksa eski ana akış (ikili) birebir korunur.
+    """
+    method_desc = _pair_method_desc()
+
+    if not data:
+        return {
+            "status": "error",
+            "method": method_desc,
+            "result": None,
+            "evidence": ["Boş görsel verisi gönderildi."],
+            "limitations": LIMITATIONS_NOTE,
+        }
+
+    base_dir = Path(model_dir)
+    detectra_path = base_dir / DETECTRA_MODEL_FILENAME
+    if detectra_path.exists():
+        return _run_detectra_with_comparison(data, detectra_path, base_dir)
+
+    return _analyze_trained_pair(data, base_dir)

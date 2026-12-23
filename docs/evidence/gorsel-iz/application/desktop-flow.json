@@ -1,0 +1,53 @@
+{
+  "checks": {
+    "light": true,
+    "dark": true,
+    "preview": true,
+    "loading": true,
+    "copy": true,
+    "modelRows": true,
+    "resultFits": true,
+    "tab1": true,
+    "tab2": true,
+    "tab3": true,
+    "aiDetectra": true,
+    "aiHGB": true,
+    "aiRF": true,
+    "tab4": true,
+    "tab0": true,
+    "reset": true,
+    "modelReset": true,
+    "modelRefill": true,
+    "secondReset": true,
+    "error": true,
+    "errorReset": true,
+    "noErrors": true
+  },
+  "diagnostics": {
+    "firstResponseMs": 8969,
+    "responseBytes": 327978,
+    "firstRows": 10,
+    "us3": {
+      "Detectra": {
+        "score": 0,
+        "shownPercent": "0",
+        "line": "Karar\tDetectra v3 · Doğal görsel eğilimi (%0, eşik %65)"
+      },
+      "HGB": {
+        "score": 0.9998,
+        "shownRaw": "0.9998",
+        "line": "2D-FFT Spectral Analyzer (HistGradientBoosting)\n0,9998 ham skor"
+      },
+      "RF": {
+        "score": 0.8972,
+        "shownRaw": "0.8972",
+        "line": "Multi-Scale Noise Residual Analyzer (Random Forest)\n0,8972 ham skor"
+      }
+    },
+    "resetRows": 0,
+    "secondResponseMs": 978,
+    "secondRows": 10,
+    "validation": "selection"
+  },
+  "errors": []
+}

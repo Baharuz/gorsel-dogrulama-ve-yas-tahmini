@@ -1,6 +1,8 @@
 # Proje II — İster Takibi
 
-Kaynak: Kullanıcının sağladığı “Proje II.docx”. Puanlar belgedeki halleriyle aktarılmıştır. Belgenin tarihleri 2025 yazdığı için güncel teslim tarihi ayrıca doğrulanmalıdır.
+Güncel kaynak “Proje II (1).docx” için [şartname ve kabul ölçütleri](PROJE_II_SARTNAME.md) hazırlandı. Bu dosyadaki önceki sürüm tablosu tarihsel kayıt olarak korunur. Ek oyunlar ve TestBird, yeni belgede yer almıyor.
+
+## 22 Aralık tarihli önceki sürüm
 
 Durum sütunu 22 Aralık 2026'da `main` dalında çalıştırılan testlerle doğrulanmıştır: 45 test geçiyor, satır ve dal kapsamı %89, dört modül de (iki AI algoritması, kişi sayımı, yaş tahmini) arayüzde çalışır durumda. Ek uygulamalardan Amiral Battı yalnızca `dev` dalında bulunmaktadır.
 

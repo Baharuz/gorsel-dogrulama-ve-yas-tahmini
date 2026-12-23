@@ -2,7 +2,9 @@
 
 Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel analiz uygulaması. Arayüz adı: **Görsel İz**.
 
-## İlk sürümde çalışan özellikler
+[Proje II şartnamesi ve kabul ölçütleri](docs/PROJE_II_SARTNAME.md) altı kullanıcı hikâyesini test kanıtlarıyla eşleştirir.
+
+## Özellikler
 
 - Türkçe ve mobil ekranlara uyumlu yükleme / sonuç arayüzü.
 - JPEG, PNG ve GIF dosyalarının gerçek içeriklerinden doğrulanması.
@@ -10,10 +12,13 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Format, çözünürlük, dosya boyutu ve kare sayısı.
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
+- ORB ve AKAZE ile aynı görüntüde kopyalanmış olabilecek bölge çiftlerinin karşılaştırılması.
 
-Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. AI görsel analizi, YOLOv8n kişi sayımı ve YuNet/FairFace yaş tahmini web analizine entegredir. AI skorları kesin gerçeklik kanıtı değildir.
+Uygulama yüklenen görselleri kalıcı olarak saklamaz. Metadata işaretlerinin bulunmaması görüntünün gerçekliğini kanıtlamaz. Bu sürüm C2PA imza doğrulaması yapmaz. Kişi sayımı için YOLOv8n, yüz tespiti için YuNet ve yaş aralığı tahmini için FairFace kullanılır.
 
 AI görsel analizi için `models/detectra.onnx` kullanılır. Model, [TensorFold/detectra-v1](https://huggingface.co/TensorFold/detectra-v1) deposundaki MIT lisanslı Detectra v3 ONNX sürümüdür. Model kartındaki 440 piksel kısa kenar, 384 piksel merkez kırpma ve ImageNet normalizasyonu uygulanır. Hareketli GIF için tek kareden AI yüzdesi üretilmez; video analizi desteklenmez.
+
+US3 karşılaştırmasında HistGradientBoosting frekans özelliklerini, Random Forest gürültü kalıntılarını değerlendirir. Bu iki model yalnızca 32 × 32 CIFAKE görüntülerinde sınandı. Daha büyük görüntülerdeki deneysel skorlar Detectra kararını değiştirmez. [Üç modelin API testi](tests/test_us3_models.py) yerel model dosyalarını kullanır.
 
 ## Kurulum
 
@@ -44,19 +49,40 @@ python run.py
 
 Tarayıcıda http://127.0.0.1:5000 adresini açın. Yerel geliştirme sunucusu kullanılır.
 
+[Material Web 2.5.0](app/static/vendor/material-web/README.md) uygulamayla birlikte gelir. Inter ve Material Symbols yazı tipleri Google Fonts üzerinden yüklenir. Görsel analizi yerel Flask sunucusunda yapılır.
+
 ## Testler
 
 ```bash
 python -m unittest discover -s tests -v
+node --test tests/test_ui.js
 ```
 
-Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sınır durumlarını kontrol eder.
+İkinci komut için Node.js gerekir. Flask sözleşme testlerini tek başına çalıştırmak için `python -m unittest discover -s tests -p test_api_contract.py -v` komutunu kullanın.
+
+### Görsel karşılaştırmayı tekrarlama
+
+Windows ortamında Microsoft Edge, Node.js, npm ve kurulu Python sanal ortamı gerekir. Aşağıdaki komutlar test aracını geçici dizine kurar. Tarayıcı testi kendi yerel sunucusunu başlatır ve [uygulama kayıtlarını](docs/evidence/gorsel-iz/application/) yeniden oluşturur.
+
+```powershell
+$araclar = Join-Path $env:TEMP 'gorsel-iz-capture'
+npm install --prefix $araclar --no-audit --no-fund playwright-core
+$env:NODE_PATH = Join-Path $araclar 'node_modules'
+node tests/capture_application.cjs
+python tests/compare_screens.py
+```
+
+[Referans kayıtları](docs/evidence/gorsel-iz/reference/) depoda bulunur. Bunları yenilemek gerektiğinde `node tests/capture_reference.cjs "<prototip klasörü>"` komutunu çalıştırın. Karşılaştırma, masaüstünde 1440 × 1000 ve mobilde 390 × 844 boyutlarındaki başlangıç ekranlarında en az bir renk kanalı değişen pikselleri sayar.
 
 ## Yapı
 
-- `app/__init__.py`: uygulama ve HTTP uçları.
-- `app/analysis.py`: görsel doğrulama ve metadata inceleme katmanı.
-- `app/templates/`, `app/static/`: arayüz.
+- `app/__init__.py` ve `app/container.py` Flask uygulamasını ve servis bağımlılıklarını kurar.
+- `app/presentation/` HTTP uçlarını, kaynak denetimini ve hata yanıtlarını yönetir.
+- `app/business/` analizleri yürütür, yüzleri kişilerle eşleştirir ve sonuçları birleştirir.
+- Veri katmanı `app/infrastructure/` altında görseli okur, önizlemeyi kodlar ve model kaynaklarına erişimi sağlar.
+- `app/core/` ortak sözleşmeleri, hataları ve eşzamanlı çıkarım sınırını tanımlar.
+- `app/analysis.py` mevcut Python çağrıları için `inspect_image` girişini korur.
+- `app/templates/`, `app/static/css/` ve `app/static/js/` tarayıcı arayüzünü içerir.
 - `tests/`: otomatik testler.
 - `docs/`: ister takibi ve başlangıç test senaryoları.
 
@@ -65,11 +91,18 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sın�
 - `GET /api/health`: sağlık kontrolü.
 - `POST /api/analyze`: multipart form içindeki `image` dosyasını inceler.
 
-İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata, ai_forensics, people, faces bulgularını ve modüllerin durumunu içerir.
+Yerel API'yi örnek bir test görseliyle denemek için sunucuyu çalıştırdıktan sonra ikinci bir PowerShell penceresinde şu komutu çalıştırın.
 
-## Sonraki adımlar
+```powershell
+curl.exe -s -F "image=@tests/fixtures/fruits_copied.jpg" http://127.0.0.1:5000/api/analyze |
+    ConvertFrom-Json | Select-Object image, analysis_size, copy_move, akaze
+```
 
-Ders belgesine göre kapsam ve kabul ölçütleri [ister takip belgesinde](docs/REQUIREMENTS.md) tutulur. ORB başlangıç sürümü tamamlandı; gerçek örneklerle değerlendirme sıradadır. Yöntem ve sınırlar: [ORB açıklaması](docs/ORB.md). AI modelleri ve CIFAKE değerlendirmesi [US3 raporunda](docs/AI_FORENSICS.md) açıklanır.
+[Mimari ve API sözleşmesi](docs/MIMARI.md) yanıt alanlarını, koordinat dönüşümlerini ve kısmi hata davranışını açıklar.
+
+## Teknik belgeler
+
+[İster takibi](docs/REQUIREMENTS.md), [ORB yöntemi ve sınırları](docs/ORB.md) ve [CIFAKE değerlendirmesi](docs/AI_FORENSICS.md) ayrı belgelerde tutulur.
 
 Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 

@@ -1,0 +1,30 @@
+{
+  "desktop-light.png": {
+    "pixels": 1440000,
+    "changed_pixels": 259161,
+    "changed_percent": 17.997,
+    "max_channel_delta_above_16_percent": 8.73,
+    "mean_absolute_channel_delta_0_255": 5.504
+  },
+  "desktop-dark.png": {
+    "pixels": 1440000,
+    "changed_pixels": 244434,
+    "changed_percent": 16.975,
+    "max_channel_delta_above_16_percent": 6.969,
+    "mean_absolute_channel_delta_0_255": 5.698
+  },
+  "mobile-light.png": {
+    "pixels": 329160,
+    "changed_pixels": 48819,
+    "changed_percent": 14.831,
+    "max_channel_delta_above_16_percent": 10.645,
+    "mean_absolute_channel_delta_0_255": 8.518
+  },
+  "mobile-dark.png": {
+    "pixels": 329160,
+    "changed_pixels": 49556,
+    "changed_percent": 15.055,
+    "max_channel_delta_above_16_percent": 12.199,
+    "mean_absolute_channel_delta_0_255": 9.02
+  }
+}

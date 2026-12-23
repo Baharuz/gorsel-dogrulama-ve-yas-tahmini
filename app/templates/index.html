@@ -1,116 +1,303 @@
-
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Görsel İz · Görsel analiz</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<script defer src="{{ url_for('static', filename='app.js', v='detectra-3') }}"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Görsel İz – görsel doğrulama, kişi sayımı ve yaş tahmini">
+  <title>Görsel İz · Görsel doğrulama ve yaş tahmini</title>
+
+  <!-- Favicon: yerel data-URI SVG (harici istek yok) — /favicon.ico 404'ünü kapatır -->
+  <link rel="icon" type="image/svg+xml" sizes="any"
+        href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%231a6b52'/%3E%3Cg%20fill='none'%20stroke='%23fff'%20stroke-width='2'%20stroke-linecap='round'%3E%3Cpath%20d='M16%208.5c4.1%200%207.5%203.4%207.5%207.5%200%203.6-.7%206.2-1.9%208.2'/%3E%3Cpath%20d='M16%2012.6c1.9%200%203.4%201.5%203.4%203.4%200%203.4-.8%206-2%207.9'/%3E%3Cpath%20d='M11.7%2013.6a5.9%205.9%200%200%200-1.2%203.7c0%202.5-.5%204.5-1.4%206'/%3E%3C/g%3E%3C/svg%3E">
+
+  <!-- Tipografi + Google Material Symbols ikon seti -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-50..200&display=block" rel="stylesheet">
+
+  <!-- Tasarım sistemi: Material Design 3 token'ları + uygulama stilleri -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <!-- Ek analiz ayrıntıları (#analysis-details) için stil katmanı -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/analysis-details.css') }}">
+
+  <!-- Google Material Web (Material Design 3) bileşen kütüphanesi -->
+  <script type="module">
+    import {{ url_for('static', filename='vendor/material-web/material-web.esm.js') | tojson }};
+    document.documentElement.classList.add('md-ready');
+  </script>
 </head>
-<body>
-<header>
-<a href="/" class="brand">◈ Görsel İz</a>
-<span>Görsel doğrulama ve yaş tahmini</span>
-</header>
+<body data-health-url="{{ url_for('health') }}" data-analyze-url="{{ url_for('analyze') }}" data-max-upload="{{ config.get('MAX_UPLOAD_BYTES', 10 * 1024 * 1024) }}">
+  <a class="skip-link" href="#main">İçeriğe geç</a>
 
-<main>
-<div class="intro">
-<span class="eyebrow">GÖRÜNTÜ ANALİZİ / İLK SÜRÜM</span>
-<h1>Görselin ardındaki<br>ipuçlarını incele.</h1>
-<p>Bir görsel yükle, dosya bilgilerini, metadata işaretlerini, kişi sayısını, yaş tahminlerini, AI görsel analizini ve ORB ile kopyalanmış bölge şüphesini incele.</p>
-</div>
+  <!-- ÜST UYGULAMA ÇUBUĞU -->
+  <header class="top-bar">
+    <div class="top-bar__inner">
+      <a class="brand" href="#" aria-label="Görsel İz ana sayfa">
+        <span class="brand__mark"><md-icon>fingerprint</md-icon></span>
+        <span class="brand__name">Görsel İz</span>
+        <span class="brand__tag">v1.0</span>
+      </a>
+      <nav class="top-bar__actions" aria-label="Uygulama işlemleri">
+        <span class="top-bar__subtitle">Görsel doğrulama ve yaş tahmini</span>
+        <md-icon-button id="help-btn" aria-label="Yardım">
+          <md-icon>help</md-icon>
+        </md-icon-button>
+        <md-icon-button id="theme-btn" aria-label="Koyu / açık tema">
+          <md-icon id="theme-icon">dark_mode</md-icon>
+        </md-icon-button>
+      </nav>
+    </div>
+  </header>
 
-<section class="workspace">
-<div class="panel">
-<h2>Görsel yükle</h2>
+  <main id="main" class="container">
+    <!-- HERO + ADIM GÖSTERGESİ -->
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Görüntü analizi · İlk sürüm</p>
+        <h1 class="hero__title">Görselin ardındaki ipuçlarını incele.</h1>
+        <p class="hero__text">Bir görsel yükle. Dosya bilgilerini, metadata işaretlerini, kişi sayısını, yaş tahminlerini,
+          AI sonuçlarını ve ORB ile AKAZE’nin bulduğu olası kopyaları tek ekranda gör.</p>
+      </div>
+      <ol class="stepper" id="stepper" aria-label="İşlem adımları">
+        <li class="step is-active" data-step="1"><span class="step__dot">1</span><span class="step__label">Yükle</span></li>
+        <li class="step" data-step="2"><span class="step__dot">2</span><span class="step__label">İncele</span></li>
+        <li class="step" data-step="3"><span class="step__dot">3</span><span class="step__label">Sonucu yorumla</span></li>
+      </ol>
+    </section>
 
-<form id="upload-form">
-<label class="upload" for="image">
-<span class="icon">↥</span>
-<strong>İncelemek istediğin görseli seç</strong>
-<span>JPEG, PNG veya GIF · En fazla 10 MB / 20 MP</span>
-</label>
+    <div class="layout">
+      <!-- SOL: YÜKLEME KARTI -->
+      <section class="card" aria-labelledby="upload-title">
+        <header class="card__header">
+          <h2 id="upload-title" class="card__title"><md-icon>upload_file</md-icon>Görsel yükle</h2>
+        </header>
 
-<input id="image" name="image" type="file" accept="image/jpeg,image/png,image/gif" required>
-<button id="submit" type="submit">Görseli incele <span>→</span></button>
-</form>
+        <div id="dropzone" class="dropzone" role="button" tabindex="0"
+             aria-label="Görsel seç: tıkla, sürükle-bırak veya Ctrl+V ile yapıştır" aria-describedby="dz-hint">
+          <div class="dropzone__empty" id="dz-empty">
+            <span class="dropzone__icon"><md-icon>add_photo_alternate</md-icon></span>
+            <p class="dropzone__title">Görseli buraya sürükle veya <span class="link">bilgisayarından seç</span></p>
+            <p id="dz-hint" class="dropzone__hint">JPEG, PNG veya GIF · En fazla 10 MB / 20 MP · <kbd>Ctrl</kbd>+<kbd>V</kbd> ile yapıştırabilirsin</p>
+          </div>
+          <div class="preview" id="preview" hidden>
+            <div class="preview__frame">
+              <img id="preview-img" alt="Yüklenen görselin önizlemesi">
+              <div id="overlay" class="overlay" aria-hidden="true"></div>
+              <div id="scan" class="scan" hidden></div>
+            </div>
+          </div>
+          <md-ripple></md-ripple>
+        </div>
+        <!-- Yerel dosya girişi gizli: tek ve tutarlı seçim deneyimi -->
+        <input type="file" id="file-input" class="visually-hidden" accept="image/jpeg,image/png,image/gif" tabindex="-1">
 
-<p class="small">Dosyalar diske kaydedilmez. Analiz bu uygulamanın sunucusunda bellekte yapılır.</p>
-<p id="error" role="alert" hidden></p>
-<img id="preview" alt="Yüklenen görselin önizlemesi" hidden>
-</div>
+        <div id="file-meta" class="file-meta" hidden>
+          <div class="file-meta__info">
+            <md-icon>image</md-icon>
+            <div>
+              <p id="file-name" class="file-meta__name">—</p>
+              <p id="file-details" class="file-meta__details">—</p>
+            </div>
+          </div>
+          <md-text-button id="change-btn">Değiştir<md-icon slot="icon">swap_horiz</md-icon></md-text-button>
+        </div>
 
-<div class="panel results" aria-live="polite">
-<div class="section-title">
-<h2>İnceleme sonuçları</h2>
-<span class="badge">Dosya analizi</span>
-</div>
+        <fieldset id="overlay-controls" class="overlay-controls" hidden>
+          <legend>Görsel üzerinde göster</legend>
+          <label class="switch-row"><md-switch id="t-persons" selected></md-switch><span class="dot dot--person"></span>Kişi kutuları</label>
+          <label class="switch-row"><md-switch id="t-faces" selected></md-switch><span class="dot dot--face"></span>Yüzler ve yaş</label>
+          <label class="switch-row"><md-switch id="t-orb" selected></md-switch><span class="dot dot--orb"></span>Kopya bölgeler</label>
+        </fieldset>
 
-<p id="empty">Sonuçları görmek için bir görsel yükle.</p>
+        <div class="actions">
+          <md-filled-button id="analyze-btn" class="actions__primary" disabled>
+            <md-icon slot="icon">manage_search</md-icon>Görseli incele
+          </md-filled-button>
+          <md-outlined-button id="reset-btn" disabled>
+            <md-icon slot="icon">restart_alt</md-icon>Temizle
+          </md-outlined-button>
+        </div>
 
-<div id="result" hidden>
-<dl id="facts"></dl>
+        <p class="note"><md-icon>lock</md-icon>Görseller yerel sunucuda analiz edilir. Uygulama dosyalarını kalıcı olarak saklamaz.</p>
+      </section>
 
-<h3>ORB ile kopyalanmış bölge analizi</h3>
-<p id="orb-result"></p>
-<p id="orb-counts" class="small"></p>
-<img id="orb-preview" alt="ORB şüpheli bölge eşleşmeleri" hidden style="max-width:100%">
-<p id="orb-note" class="small"></p>
+      <!-- SAĞ: SONUÇ KARTI -->
+      <section class="card card--results" aria-labelledby="results-title">
+        <header class="card__header">
+          <h2 id="results-title" class="card__title"><md-icon>analytics</md-icon>İnceleme sonuçları</h2>
+          <span id="status-badge" class="badge badge--neutral" role="status">Görsel bekleniyor</span>
+        </header>
 
-<h3>ORB ve AKAZE fotoğraf karşılaştırması</h3>
-<p id="copy-result"></p>
-<p class="small">Kırmızı: ORB · Mavi: AKAZE. İşaretler kesin kanıt değildir.</p>
-<canvas id="copy-canvas" hidden style="max-width:100%"></canvas>
+        <div aria-live="polite" id="live-region">
+          <!-- BOŞ DURUM -->
+          <div id="state-idle" class="state">
+            <div class="empty">
+              <span class="empty__icon"><md-icon>image_search</md-icon></span>
+              <p class="empty__title">Sonuçları görmek için bir görsel yükle</p>
+              <p class="empty__text">Aşağıdaki modüller tek tıkla birlikte çalışır.</p>
+            </div>
+            <ul class="module-list" id="module-list-idle"></ul>
+          </div>
 
-<h3>AI görsel analizi</h3>
-<p id="forensics-status"></p>
-<div id="forensics-models"></div>
-<p id="forensics-consensus" class="small"></p>
-<details><summary>Model bulgularını göster</summary><ul id="forensics-evidence"></ul></details>
-<p id="forensics-note" class="small"></p>
+          <!-- YÜKLENİYOR DURUMU -->
+          <div id="state-loading" class="state" hidden>
+            <p class="state__lead"><md-circular-progress indeterminate class="mini-spinner"></md-circular-progress>Görsel inceleniyor…</p>
+            <ul class="module-list" id="module-list-progress"></ul>
+          </div>
 
-<h3>Kişi tespiti ve sayımı</h3>
-<p id="people-result"></p>
-<img id="people-preview" alt="Tespit edilen kişilerin numaralı kutuları" hidden style="max-width:100%">
-<p id="people-note" class="small"></p>
+          <!-- HATA DURUMU -->
+          <div id="state-error" class="state" hidden>
+            <div class="empty empty--error">
+              <span class="empty__icon"><md-icon>error</md-icon></span>
+              <p class="empty__title">Analiz tamamlanamadı</p>
+              <p class="empty__text" id="error-text">Bilinmeyen hata.</p>
+              <md-filled-tonal-button id="retry-btn"><md-icon slot="icon">refresh</md-icon>Tekrar dene</md-filled-tonal-button>
+            </div>
+          </div>
 
-<h3>Yüz tespiti ve yaş tahmini</h3>
-<p id="faces-result"></p>
-<div id="faces-list"></div>
-<p id="faces-note" class="small"></p>
-<p class="small">Yaş tahminleri FairFace modeli tarafından yaş aralıkları şeklinde üretilir.</p>
+          <!-- SONUÇ DURUMU -->
+          <div id="state-result" class="state" hidden>
+            <md-tabs id="result-tabs" aria-label="Sonuç bölümleri">
+              <md-primary-tab inline-icon><md-icon slot="icon">insights</md-icon>Özet</md-primary-tab>
+              <md-primary-tab inline-icon><md-icon slot="icon">description</md-icon>Dosya</md-primary-tab>
+              <md-primary-tab inline-icon><md-icon slot="icon">face</md-icon>Kişi & yaş</md-primary-tab>
+              <md-primary-tab inline-icon><md-icon slot="icon">smart_toy</md-icon>AI analizi</md-primary-tab>
+              <md-primary-tab inline-icon><md-icon slot="icon">content_copy</md-icon>ORB</md-primary-tab>
+            </md-tabs>
+            <div class="tab-panels">
+              <div class="tab-panel" data-panel="0" id="panel-summary"></div>
+              <div class="tab-panel" data-panel="1" id="panel-file" hidden></div>
+              <div class="tab-panel" data-panel="2" id="panel-faces" hidden></div>
+              <div class="tab-panel" data-panel="3" id="panel-ai" hidden></div>
+              <div class="tab-panel" data-panel="4" id="panel-orb" hidden></div>
+            </div>
+            <!--
+              EK ANALİZ AYRINTILARI (DOM sözleşmesi) — tüm sekmelerin dışında, her zaman görünür.
+              Kapsayıcı: #analysis-details  (boşken [hidden] kalır, JS doldurup açar)
+              Başlık/özet: #analysis-details-title, #details-summary, #details-toggle (aria-expanded/aria-controls)
+              Gövde: #analysis-details-body · boş mesaj: #details-empty
+              Her grup: article.details__group [id=detail-…] + table.kv + tbody [id=detail-…-rows]
+              Satır biçimi: <tr><th scope="row">Etiket<span class="kv__note">ipucu</span></th><td>Değer</td></tr>
+              Alternatif: JS doğrudan #analysis-details-body içine .details__group üretebilir.
+            -->
+            <section id="analysis-details" class="details" aria-labelledby="analysis-details-title" hidden>
+              <header class="details__header">
+                <h3 id="analysis-details-title" class="section-title">
+                  <md-icon>tune</md-icon>Ek analiz ayrıntıları
+                </h3>
+                <span id="details-summary" class="badge badge--neutral" hidden>—</span>
+                <md-text-button id="details-toggle" aria-expanded="true" aria-controls="analysis-details-body">Gizle</md-text-button>
+              </header>
+              <div id="analysis-details-body" class="details__body">
+                <p id="details-empty" class="details__empty" hidden>Bu görsel için ek analiz ayrıntısı üretilmedi.</p>
+                <div class="details__grid">
+                  <article id="detail-forgery" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>fingerprint</md-icon>Sahtecilik bulguları</h4>
+                    <p id="detail-forgery-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <tbody id="detail-forgery-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-copy-move" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>content_copy</md-icon>Öznitelik eşleşmeleri (ORB / AKAZE)</h4>
+                    <p id="detail-copy-move-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <tbody id="detail-copy-move-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-ai-models" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>smart_toy</md-icon>Model kanıtları</h4>
+                    <p id="detail-ai-models-note" class="details__note" hidden></p>
+                    <table id="forensics-models" class="kv details__table">
+                      <tbody id="detail-ai-models-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-people" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>groups</md-icon>Tespit edilen kişiler</h4>
+                    <p id="detail-people-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <tbody id="detail-people-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-faces" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>face</md-icon>Yüz ve yaş ayrıntıları</h4>
+                    <p id="detail-faces-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <tbody id="detail-faces-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-metadata" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>memory</md-icon>Dosya ve EXIF bilgileri</h4>
+                    <p id="detail-metadata-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <tbody id="detail-metadata-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-ai-metadata" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>policy</md-icon>Yapay zekâ üretim izleri</h4>
+                    <p id="detail-ai-metadata-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <tbody id="detail-ai-metadata-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-runtime" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>speed</md-icon>Çalışma bilgileri</h4>
+                    <p id="detail-runtime-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <tbody id="detail-runtime-rows"></tbody>
+                    </table>
+                  </article>
+                </div>
+              </div>
+            </section>
+            <div class="result-actions">
+              <md-text-button id="export-btn"><md-icon slot="icon">download</md-icon>JSON rapor</md-text-button>
+              <md-text-button id="print-btn"><md-icon slot="icon">print</md-icon>Yazdır / PDF</md-text-button>
+            </div>
+          </div>
+        </div>
 
-<h3>AI metadata incelemesi</h3>
-<p id="ai-result"></p>
-<ul id="ai-evidence"></ul>
-<p id="ai-fields" class="small"></p>
-<p id="ai-note" class="small"></p>
+        <p class="disclaimer"><md-icon>info</md-icon>Sonuçlar istatistiksel tahminlerdir; kesin gerçeklik kanıtı değildir.</p>
+      </section>
+    </div>
+  </main>
 
-<details>
-<summary>Metadata alanlarını göster</summary>
-<pre id="metadata"></pre>
-</details>
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>Yazılım Sınama ve Kalitesi · Proje II</span>
+      <span>Material Design 3 · Google Material Web</span>
+    </div>
+  </footer>
 
-<p id="frame-note" class="small"></p>
-</div>
+  <!-- YARDIM DİYALOĞU -->
+  <md-dialog id="help-dialog">
+    <div slot="headline">Görsel İz nasıl kullanılır?</div>
+    <div slot="content" class="help">
+      <ol>
+        <li><strong>Yükle:</strong> Görseli sürükle-bırak, tıkla veya <kbd>Ctrl</kbd>+<kbd>V</kbd> ile yapıştır.</li>
+        <li><strong>İncele:</strong> “Görseli incele” düğmesine bas ve analizin tamamlanmasını bekle.</li>
+        <li><strong>Yorumla:</strong> Özet sekmesindeki sayı, bulunan işaretleri gösterir. Görselin sahte olma
+          olasılığını belirtmez. Ayrıntılar için diğer sekmeleri ve “Ek analiz ayrıntıları” bölümünü aç.
+          Görsel üzerindeki kutuları anahtarlarla açıp kapatabilirsin.</li>
+      </ol>
+      <p class="help__keys"><kbd>Enter</kbd> dosya seç · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> incele · <kbd>Esc</kbd> kapat</p>
+    </div>
+    <div slot="actions">
+      <md-filled-tonal-button id="help-close">Anladım</md-filled-tonal-button>
+    </div>
+  </md-dialog>
 
-<h3 class="roadmap-title">Geliştirme kapsamındaki modüller</h3>
-<ul class="modules">
-<li>ORB ile kopyalanmış bölge analizi <span>Hazır</span></li>
-<li>Detectra ile AI görsel analizi <span>Entegre</span></li>
-<li>Kişi sayımı <span>YOLOv8</span></li>
-<li>Yüz tespiti ve yaş tahmini <span>YuNet + FairFace</span></li>
-</ul>
+  <!-- SNACKBAR (bildirim) -->
+  <div id="snackbar" class="snackbar" role="alert" aria-live="assertive" hidden>
+    <md-icon id="snackbar-icon">error</md-icon><span id="snackbar-text"></span>
+  </div>
 
-<p class="small">
-ORB analizi, YOLOv8 kişi sayımı ve YuNet + FairFace yüz tespiti ve yaş tahmini modülleri çalışır.
-AI görsel analizi istatistiksel bir tahmin üretir; sonuç kesin gerçeklik kanıtı değildir.
-</p>
-</div>
-</section>
-
-<footer>Yazılım Sınama ve Kalitesi · Proje II</footer>
-</main>
+  <!-- Katmanlı ön yüz: core → services → ui → main (controller) -->
+  <script src="{{ url_for('static', filename='js/core.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/services.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
