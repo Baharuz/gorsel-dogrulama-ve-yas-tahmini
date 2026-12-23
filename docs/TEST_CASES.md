@@ -29,10 +29,72 @@ Otomatik testler: `tests/test_person_detector.py`. Standart testlerde model çı
 | TC16 | Model yükleme veya çıkarım hatası | Kişi modülü kullanılamıyor; sayı null; ORB/metadata devam eder |
 | TC17 | Büyük ve döndürülmüş geçerli JPEG | Tespit girdisinin uzun kenarı en fazla 1200 piksel |
 
+### Gerçek YOLO modeliyle kişi sayımı
+
+Normal testlerde YOLO çıktısı taklit edilir. İsteğe bağlı `RealPersonModelTests`
+gerçek modeli çalıştırır ve bilinen kişi sayısını karşılaştırır. İzinli bir
+görsel ve elle doğrulanmış kişi sayısını kullanın; model ağırlığı veya güven
+eşiği değişirse kutuları inceleyip beklenen sayıyı yeniden belirleyin.
+Ultralytics'in kurulu örnek `bus.jpg` dosyası mevcut YOLOv8m ve 0.25 eşiğinde
+4 tespit döndürür.
+
+## Yüz ve yaş tahmini (US6)
+
+Otomatik testler: `tests/test_face_age.py`. Birim testlerinde yüz/yaş modeli
+çıktıları taklit edilir; gerçek model testi yalnızca `AGE_TEST_IMAGE` verilirse
+çalışır. Test görseli için kullanım izni olan, yüzü net bir örnek kullanın ve
+kişisel görseli depoya eklemeyin.
+
+| Kimlik | Girdi / işlem | Beklenen sonuç |
+|---|---|---|
+| TC18 | Yüz içermeyen görsel | `status=ok`, yüz sayısı 0; yaş modeli çağrılmaz |
+| TC19 | Birden fazla yüz | Her tespit için ayrı yaş sonucu veya açıklayıcı kullanılamıyor durumu |
+| TC20 | Yaş modeli çıkarım hatası | Yüz sonucu korunur; `age_status=unavailable` |
+| TC21 | Gerçek yüz fotoğrafıyla gerçek model testi | En az bir yüz tespit edilir; yaş aralığı ve 0–1 arası skor döner |
+
+Kişi ve yaş modellerini birlikte gerçek görselle sınamak için Windows
+PowerShell'de (depo kökünde ve `.venv` kurulu iken):
+
+```powershell
+$sample = & .\.venv\Scripts\python.exe -c "from ultralytics.utils import ASSETS; print(ASSETS / 'bus.jpg')"
+if (-not (Test-Path $sample)) { throw "Ultralytics bus.jpg bulunamadı: $sample" }
+$env:PERSON_TEST_IMAGE = $sample
+$env:PERSON_TEST_EXPECTED_COUNT = "4"
+$env:AGE_TEST_IMAGE = $sample
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Gerçek kişi testi kutu sayısının beklenen sayıyla aynı olduğunu; gerçek yaş
+testi en az bir yüzün tespit edilip yaş aralığı almasını doğrular. Her iki
+test de tek örnekli duman testidir, model doğruluğunu ölçmez. `PERSON_TEST_IMAGE`
+ve `PERSON_TEST_EXPECTED_COUNT` verilmezse kişi testi; `AGE_TEST_IMAGE`
+verilmezse TC21 atlanır. Kişisel görselleri depoya eklemeyin.
+
+### 21 Aralık 2026 yaş testi doğrulaması
+
+- Tam test paketi: 38 test geçti; `AGE_TEST_IMAGE` verilmediği için gerçek model
+  testi atlandı.
+- Yaş testleri, kurulu Ultralytics paketindeki `bus.jpg` gerçek fotoğrafıyla
+  çalıştırıldı: 7 test geçti. Gerçek YuNet + FairFace akışı en az bir yüz tespit
+  edip yaş aralığı ve geçerli skor üretti. Bu sonuç doğruluk/başarı oranı değildir.
+
 ### 2 Aralık 2026 doğrulama sonucu
 
-- `python -m unittest discover -s tests -v`: 32 test geçti, başarısız/atlanan test yok.
+- Önceki doğrulama: `python -m unittest discover -s tests -v` ile 32 test geçti.
 - Gerçek YOLOv8n ile `/api/analyze` üzerinden: Ultralytics [bus.jpg](https://raw.githubusercontent.com/ultralytics/assets/main/im/bus.jpg) örneğinde 3 kişi tespit edildi; aynı örneğin `(40,390,230,910)` kırpımında PNG ve GIF için 1 kişi; düz beyaz JPEG için 0 kişi döndü. Dördü de HTTP 200 ve `people.status=ok` üretti. Çok kişili örnekte kısmen görünen kişiler atlanabilir; bu sonuçlar doğruluk yüzdesi değildir.
 - Dört istekte model önbelleği: 1 yükleme, 3 tekrar kullanım.
 - JavaScript sözdizimi ve DOM taklidi ile sonuç gösterimi kontrolü geçti; görsel tarayıcı kabul testi ayrıca yapılabilir.
 - Önceden var olan AI sahtecilik testlerinde scikit-learn eğitim/çalıştırma sürüm uyuşmazlığı uyarısı sürüyor; kişi tespiti testleri bu modelleri kullanmaz.
+
+### 23 Aralık 2026 gerçek model API denemesi
+
+Ultralytics paketindeki `bus.jpg`, yerel `/api/analyze` test istemcisine
+gönderildi. Güncel YOLOv8m ve 0.25 eşiğiyle `people.status=ok`, 4 kişi kutusu
+ve JPEG görselleştirmesi döndü. YuNet 2 yüz buldu; FairFace ikisi için de
+`30-39` yaş aralığı üretti ve iki yüz kişi kutularıyla eşleşti. Bu tek görsel
+denemesi doğruluk oranı değildir; kişi sayısının beklenen değerini ve yaş
+aralıklarının doğruluğunu farklı, etiketli örneklerle ayrıca değerlendirin.
+
+Aynı örnekle isteğe bağlı gerçek YOLO ve yaş testleri etkinleştirilerek tüm
+paket yeniden çalıştırıldı: **40 test geçti, başarısız veya atlanan test yok**.
+Komut ve ortam değişkenleri yukarıdaki PowerShell bölümündedir.

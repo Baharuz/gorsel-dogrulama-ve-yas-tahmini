@@ -58,7 +58,7 @@ def load_image(path: str | Path) -> np.ndarray:
 
 
 class PersonDetector:
-    def __init__(self, model_name: str = "yolov8n.pt", conf_threshold: float = 0.4):
+    def __init__(self, model_name: str = "yolov8m.pt", conf_threshold: float = 0.25):
         # Model ilk çalıştırmada otomatik indirilir.
         from ultralytics import YOLO
 

@@ -11,7 +11,7 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
 
-Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. İki AI modelinin web entegrasyonu ve yaş tahmini henüz uygulanmadı; arayüzde planlandı olarak gösterilir.
+Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi, YOLO ile kişi sayımı ve YuNet + FairFace ile yüz başına yaş aralığı tahmini analiz akışına bağlıdır. İki AI sahtecilik modeli eğitilmiş ve ayrı bir Python modülünde çalışabilir; henüz `/api/analyze` akışına veya arayüze bağlanmamıştır.
 
 ## Kurulum
 
@@ -63,7 +63,7 @@ Testler dosya kabulünü, içerik doğrulamayı, metadata işaretlerini ve sın�
 - `GET /api/health`: sağlık kontrolü.
 - `POST /api/analyze`: multipart form içindeki `image` dosyasını inceler.
 
-İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata bulgularını ve planlanan modüllerin durumunu içerir.
+İstekler yalnızca yerel uygulama sunucusuna gönderilir. Analiz sonucu görsel bilgilerini, JPEG önizlemeyi, metadata bulgularını, kişi kutularını ve yüz başına yaş aralığı tahminlerini içerir. AI sahtecilik modelleri ana API yanıtında henüz yer almaz.
 
 ## Sonraki adımlar
 
@@ -73,8 +73,37 @@ Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 
 ## Kişi tespiti (US5)
 
-Selen'in `person_detector.py` modülü web analizine bağlandı. YOLOv8n yalnızca kişi sınıfını, 0.4 güven eşiğiyle tarar. Sonuçlarda kişi sayısı ve numaralı kutuların çizildiği JPEG gösterilir. Yüklenen görsel bellekte işlenir; EXIF yönü düzeltilir ve uzun kenarı en fazla 1200 piksele indirilir. GIF için ilk kare kullanılır. API `people` alanında durum, sayı, kutular, görselleştirme ve işlenen boyutları döndürür; kutu koordinatları bu boyutlara göredir.
+`person_detector.py` modülü web analizine bağlandı. Varsayılan YOLOv8m modeli yalnızca kişi sınıfını, 0.25 güven eşiğiyle tarar. Sonuçlarda kişi sayısı ve numaralı kutuların çizildiği JPEG gösterilir. Yüklenen görsel bellekte işlenir; EXIF yönü düzeltilir ve uzun kenarı en fazla 1200 piksele indirilir. GIF için ilk kare kullanılır. API `people` alanında durum, sayı, kutular, görselleştirme ve işlenen boyutları döndürür; kutu koordinatları bu boyutlara göredir.
 
-Kurulum: `python -m pip install -r requirements.txt`. İlk kişi analizinde `yolov8n.pt` otomatik indirilir; bu aşamada internet gerekir. Sonraki isteklerde model bellekte tekrar kullanılır. Model indirilemiyor veya çalışmıyorsa diğer analizler devam eder; kişi sayısı sıfır yerine kullanılamıyor olarak raporlanır. Model ağırlıkları ve CLI sonuç görselleri git dışında tutulur. OpenCV için Ultralytics'in kullandığı `opencv-python` paketi seçildi; aynı ortamda headless sürümle birlikte kurmayın.
+Kurulum: `python -m pip install -r requirements.txt`. Varsayılan `yolov8m.pt` bulunamazsa ilk kişi analizinde otomatik indirilir; bu aşamada internet gerekir. Sonraki isteklerde model bellekte tekrar kullanılır. Model indirilemiyor veya çalışmıyorsa diğer analizler devam eder; kişi sayısı sıfır yerine kullanılamıyor olarak raporlanır. Model ağırlıkları ve CLI sonuç görselleri git dışında tutulur. OpenCV için Ultralytics'in kullandığı `opencv-python` paketi seçildi; aynı ortamda headless sürümle birlikte kurmayın.
 
 `python -m unittest discover -s tests -v` model indirmeden çalışır. Kişi testleri model çağrı sözleşmesini, sıfır/tek/çoklu kutuyu, dosya hatalarını, GIF ilk karesini, EXIF yönünü, API entegrasyonunu ve model hatasında diğer sonuçların korunmasını kapsar. Gerçek model örnek denemeleri doğruluk ölçümü veya kapsamlı bir veri seti değerlendirmesi değildir.
+
+### Gerçek YOLO, yüz ve yaş modeli testi
+
+Standart testler model çıktısını taklit eder; gerçek modellerle tekrar edilebilir
+bir duman testi için kullanım izni olan ve kişi sayısı bilinen bir görsel seçin.
+Görseli depoya eklemeniz gerekmez. Kurulu Ultralytics örnek görseli `bus.jpg`,
+bu projedeki YOLOv8m ağırlıkları ve `0.25` güven eşiğiyle **4 kişi** döndürür.
+Model veya eşik değiştirilirse kutuları ekranda inceleyip beklenen sayıyı tekrar
+doğrulayın.
+
+Windows PowerShell'de:
+
+```powershell
+$sample = & .\.venv\Scripts\python.exe -c "from ultralytics.utils import ASSETS; print(ASSETS / 'bus.jpg')"
+if (-not (Test-Path $sample)) { throw "Ultralytics bus.jpg bulunamadı: $sample" }
+$env:PERSON_TEST_IMAGE = $sample
+$env:PERSON_TEST_EXPECTED_COUNT = "4"
+$env:AGE_TEST_IMAGE = $sample
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Bu komut mevcut `bus.jpg` için gerçek YOLO kişi sayımını beklenen sayıyla
+karşılaştırır ve gerçek YuNet + FairFace testi en az bir yüz için yaş aralığı
+ürettiğini doğrular. İsteğe bağlı bu değişkenler verilmezse ilgili gerçek
+model testleri atlanır; `-v` çıktısında `skipped` görünmesi gerçek model
+doğrulamasının yapılmadığı anlamına gelir. Model ağırlıkları bulunmuyorsa
+`requirements.txt` kurulumundan sonra ilk YOLO çalıştırması için internet
+gerekebilir. Yaş tahmini yaklaşık aralık üretir; bu duman testi tahmin
+doğruluğunu ölçmez.

@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 import base64
 import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,10 @@ from PIL import Image
 from app import create_app
 from app.people import analyze_people
 from person_detector import PersonDetector, ImageLoadError, load_image
+
+
+REAL_PERSON_IMAGE = os.environ.get('PERSON_TEST_IMAGE')
+REAL_PERSON_EXPECTED_COUNT = os.environ.get('PERSON_TEST_EXPECTED_COUNT')
 
 
 class PersonTests(unittest.TestCase):
@@ -91,3 +96,23 @@ class PersonTests(unittest.TestCase):
             response = create_app({'TESTING': True}).test_client().post('/api/analyze', data={'image': (stream, 'phone.jpg')})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(analyze.call_args.args[0].size, (600, 1200))
+
+
+@unittest.skipUnless(
+    REAL_PERSON_IMAGE and REAL_PERSON_EXPECTED_COUNT,
+    'Gerçek YOLO testi için PERSON_TEST_IMAGE ve '
+    'PERSON_TEST_EXPECTED_COUNT ayarlanmalıdır.',
+)
+class RealPersonModelTests(unittest.TestCase):
+    def test_real_model_matches_labeled_person_count(self):
+        sample_path = Path(REAL_PERSON_IMAGE)
+        self.assertTrue(sample_path.is_file(), f'Örnek görsel bulunamadı: {sample_path}')
+
+        expected_count = int(REAL_PERSON_EXPECTED_COUNT)
+        with Image.open(sample_path) as image:
+            result = analyze_people(image.convert('RGB'))
+
+        self.assertEqual(result['status'], 'ok', result['message'])
+        self.assertEqual(result['count'], expected_count)
+        self.assertEqual(len(result['boxes']), expected_count)
+        self.assertTrue(result['visualization'].startswith('data:image/jpeg;base64,'))

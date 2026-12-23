@@ -152,6 +152,74 @@ def estimate_age(rgb_image, bbox):
     }
 
 
+def _detection_sort_key(face):
+    return (
+        face[0] if np.isfinite(face[0]) else float("inf"),
+        face[1] if np.isfinite(face[1]) else float("inf")
+    )
+
+
+def _valid_face_bbox(face):
+    if not np.all(np.isfinite(face[:4])):
+        return None
+
+    x, y, width, height = map(int, face[:4])
+
+    if width <= 0 or height <= 0:
+        return None
+
+    return x, y, width, height
+
+
+def _estimate_face_age(face_info, rgb_array):
+    try:
+        face_info.update(
+            estimate_age(rgb_array, tuple(face_info["bbox"]))
+        )
+        face_info["age_status"] = "estimated"
+    except Exception:
+        _LOG.exception(
+            "Yüz %s için yaş tahmini yapılamadı.",
+            face_info["id"]
+        )
+        face_info["age_status"] = "unavailable"
+
+
+def _build_face_info(face, face_id, rgb_array):
+    bbox = _valid_face_bbox(face)
+
+    if bbox is None:
+        return None
+
+    face_info = {
+        "id": face_id,
+        "bbox": list(bbox),
+        "confidence": round(float(face[-1]), 4),
+        "age": None,
+        "age_confidence": None,
+        "age_status": "pending"
+    }
+    _estimate_face_age(face_info, rgb_array)
+    return face_info
+
+
+def _analyze_detections(detections, rgb_array):
+    if detections is None:
+        return []
+
+    faces = []
+    for detection in sorted(detections, key=_detection_sort_key):
+        face_info = _build_face_info(
+            detection,
+            len(faces) + 1,
+            rgb_array
+        )
+        if face_info is not None:
+            faces.append(face_info)
+
+    return faces
+
+
 def analyze_faces(rgb_image):
     """PIL RGB görselinde yüzleri tespit eder ve yaş aralıklarını tahmin eder."""
 
@@ -172,56 +240,7 @@ def analyze_faces(rgb_image):
             detector.setInputSize((width, height))
             _, detections = detector.detect(image)
 
-        faces = []
-
-        if detections is not None:
-            detections = sorted(
-                detections,
-                key=lambda face: (
-                    face[0] if np.isfinite(face[0]) else float("inf"),
-                    face[1] if np.isfinite(face[1]) else float("inf")
-                )
-            )
-
-            for index, face in enumerate(detections, start=1):
-
-                # Geçersiz koordinatları kontrol et.
-                if not np.all(np.isfinite(face[:4])):
-                    continue
-
-                x, y, w, h = map(int, face[:4])
-
-                # Geçersiz yüz boyutlarını atla.
-                if w <= 0 or h <= 0:
-                    continue
-
-                face_info = {
-                    "id": len(faces) + 1,
-                    "bbox": [x, y, w, h],
-                    "confidence": round(float(face[-1]), 4),
-                    "age": None,
-                    "age_confidence": None,
-                    "age_status": "pending"
-                }
-
-                try:
-                    age_result = estimate_age(
-                        rgb_array,
-                        (x, y, w, h)
-                    )
-
-                    face_info.update(age_result)
-                    face_info["age_status"] = "estimated"
-
-                except Exception:
-                    _LOG.exception(
-                        "Yüz %s için yaş tahmini yapılamadı.",
-                        face_info["id"]
-                    )
-
-                    face_info["age_status"] = "unavailable"
-
-                faces.append(face_info)
+        faces = _analyze_detections(detections, rgb_array)
 
         return {
             "status": "ok",
