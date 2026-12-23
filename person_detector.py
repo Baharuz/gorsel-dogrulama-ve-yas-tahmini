@@ -74,7 +74,10 @@ class PersonDetector:
         for box in results[0].boxes:
             x1, y1, x2, y2 = map(int, box.xyxy[0].tolist())
             boxes.append((x1, y1, x2, y2, float(box.conf[0])))
-        return boxes
+        return sorted(
+            boxes,
+            key=lambda box: ((box[0] + box[2]) / 2, box[1], box[0], box[2]),
+        )
 
     @staticmethod
     def count(boxes: list) -> int:

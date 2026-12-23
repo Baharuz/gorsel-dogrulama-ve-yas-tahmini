@@ -209,10 +209,10 @@ function peopleCard(people) {
 
 function faceTitle(face) {
   if (face.person_match_status === 'matched' && Number.isInteger(face.person_id)) {
-    return `Kişi ${face.person_id} · Yüz ${face.id}`;
+    return `Yüz ${face.id} → Kişi ${face.person_id}`;
   }
-  if (face.person_match_status === 'ambiguous') return `Yüz ${face.id} · Kişi eşleşmesi belirsiz`;
-  if (face.person_match_status === 'unmatched') return `Yüz ${face.id} · Kişi eşleşmedi`;
+  if (face.person_match_status === 'ambiguous') return `Yüz ${face.id} → Kişi eşleşmesi belirsiz`;
+  if (face.person_match_status === 'unmatched') return `Yüz ${face.id} → Kişi eşleşmedi`;
   return `Yüz ${face.id}`;
 }
 
@@ -236,7 +236,7 @@ function facesCard(faces) {
     children.push(item);
   }
   children.push(para(
-    faces.message || 'Yaş tahminleri FairFace modelinin ürettiği yaş aralıklarıdır; kesin yaş bilgisi değildir.',
+    faces.message || 'Yüz sayısı kişi sayısından farklı olabilir; yüz modeli yalnızca tespit edebildiği yüzleri sayar. Bir yüz birden fazla kişi kutusuna düşerse eşleşme belirsiz gösterilir. Yaş tahminleri kesin yaş bilgisi değildir.',
     'small'));
   return card(title, 'ok', 'Tahmin', children);
 }

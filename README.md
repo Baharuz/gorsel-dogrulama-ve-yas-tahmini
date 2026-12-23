@@ -85,7 +85,7 @@ Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 
 ## Kişi tespiti (US5)
 
-`person_detector.py` modülü web analizine bağlandı. Varsayılan YOLOv8m modeli yalnızca kişi sınıfını, 0.25 güven eşiğiyle tarar. Sonuçlarda kişi sayısı ve numaralı kutuların çizildiği JPEG gösterilir. Yüklenen görsel bellekte işlenir; EXIF yönü düzeltilir ve uzun kenarı en fazla 1200 piksele indirilir. GIF için ilk kare kullanılır. API `people` alanında durum, sayı, kutular, görselleştirme ve işlenen boyutları döndürür; kutu koordinatları bu boyutlara göredir.
+`person_detector.py` modülü web analizine bağlandı. Varsayılan YOLOv8m modeli yalnızca kişi sınıfını, 0.25 güven eşiğiyle tarar. Kişi kutuları soldan sağa numaralandırılır; sıra her görselde kararlıdır. Sonuçlarda kişi sayısı ve numaralı kutuların çizildiği JPEG gösterilir. Yüklenen görsel bellekte işlenir; EXIF yönü düzeltilir ve uzun kenarı en fazla 1200 piksele indirilir. GIF için ilk kare kullanılır. API `people` alanında durum, sayı, kutular, görselleştirme ve işlenen boyutları döndürür; kutu koordinatları bu boyutlara göredir. Yüz ve kişi sayıları farklı olabilir; yüz modeli yalnızca tespit edebildiği yüzleri sayar.
 
 Kurulum: `python -m pip install -r requirements.txt`. Varsayılan `yolov8m.pt` bulunamazsa ilk kişi analizinde otomatik indirilir; bu aşamada internet gerekir. Sonraki isteklerde model bellekte tekrar kullanılır. Model indirilemiyor veya çalışmıyorsa diğer analizler devam eder; kişi sayısı sıfır yerine kullanılamıyor olarak raporlanır. Model ağırlıkları ve CLI sonuç görselleri git dışında tutulur. OpenCV için Ultralytics'in kullandığı `opencv-python` paketi seçildi; aynı ortamda headless sürümle birlikte kurmayın.
 

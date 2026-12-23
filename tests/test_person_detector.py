@@ -60,6 +60,34 @@ class PersonTests(unittest.TestCase):
         self.assertEqual(detector.detect(image), [(1, 2, 30, 40, .9)])
         detector.model.predict.assert_called_once_with(image, classes=[0], conf=.4, verbose=False)
 
+    def test_detect_orders_boxes_left_to_right_independent_of_model_order(self):
+        detector = PersonDetector.__new__(PersonDetector)
+        detector.conf_threshold = .4
+        raw_boxes = [
+            (70, 10, 90, 50, .8),
+            (10, 12, 30, 52, .9),
+            (40, 8, 60, 48, .7),
+        ]
+        detector.model = Mock()
+        detector.model.predict.return_value = [
+            SimpleNamespace(
+                boxes=[
+                    SimpleNamespace(
+                        xyxy=[np.array(box[:4], dtype=float)],
+                        conf=[box[4]],
+                    )
+                    for box in raw_boxes
+                ]
+            )
+        ]
+
+        result = detector.detect(np.zeros((60, 100, 3), dtype=np.uint8))
+
+        self.assertEqual(
+            [(box[0], box[2]) for box in result],
+            [(10, 30), (40, 60), (70, 90)],
+        )
+
     def test_counts_drawing_and_jpeg_for_zero_one_many(self):
         for count in [0, 1, 4]:
             with self.subTest(count=count):

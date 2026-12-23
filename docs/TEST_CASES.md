@@ -35,8 +35,9 @@ Normal testlerde YOLO çıktısı taklit edilir. İsteğe bağlı `RealPersonMod
 gerçek modeli çalıştırır ve bilinen kişi sayısını karşılaştırır. İzinli bir
 görsel ve elle doğrulanmış kişi sayısını kullanın; model ağırlığı veya güven
 eşiği değişirse kutuları inceleyip beklenen sayıyı yeniden belirleyin.
-Ultralytics'in kurulu örnek `bus.jpg` dosyası mevcut YOLOv8m ve 0.25 eşiğinde
-4 tespit döndürür.
+Kutu sırası modelin güven puanına göre değil, soldan sağa belirlenir; numaralar
+bu nedenle aynı görselde kararlıdır. Ultralytics'in kurulu örnek `bus.jpg`
+dosyası mevcut YOLOv8m ve 0.25 eşiğinde 4 tespit döndürür.
 
 ## Yüz ve yaş tahmini (US6)
 
