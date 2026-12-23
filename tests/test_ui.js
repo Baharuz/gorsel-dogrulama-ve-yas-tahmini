@@ -56,7 +56,29 @@ global.Image = class {
 global.FormData = class {
   append() {}
 };
-require('../app/static/app.js');
+const GorselIz = require('../app/static/app.js');
+
+test('ordinary Software metadata alone is not an AI signal', () => {
+  const result = GorselIz.Signals.evaluate({metadata: {Software: 'Paint'}});
+  assert.equal(result.count, 0);
+});
+
+test('ComfyUI software and its metadata match count as one signal', () => {
+  const result = GorselIz.Signals.evaluate({
+    metadata: {Software: 'ComfyUI'},
+    aiMetadata: {status: 'indicator_found', matches: ['comfyui']}
+  });
+  assert.equal(result.count, 1);
+  assert.match(result.reasons[0], /metadata/i);
+});
+
+test('metadata errors suppress stale matches', () => {
+  const result = GorselIz.Signals.evaluate({
+    metadata: {Software: 'ComfyUI'},
+    aiMetadata: {status: 'error', matches: ['comfyui']}
+  });
+  assert.equal(result.count, 0);
+});
 
 function responseData() {
   const prediction = {label_tr: 'AI Üretimi Şüphesi', ai_probability: 0.8, threshold: 0.5};

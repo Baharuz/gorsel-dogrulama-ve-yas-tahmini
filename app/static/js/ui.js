@@ -155,6 +155,92 @@
     }).join(' · ');
   }
 
+  /* ------------------------------------------------------------------ *
+   * Metadata: "okunan içerik alanı" ile "AI üretim izi" AYRI anlatılır.
+   * Sunucu ai_metadata içinde descriptive_fields (teknik JFIF hariç),
+   * partial, inspected_fields, matches, evidence ve status verir. Alanlar
+   * gelmezse metadata anahtarlarından güvenli bir yedek hesaplanır.
+   * ------------------------------------------------------------------ */
+  var TECHNICAL_METADATA_KEYS = ['dpi', 'density', 'resolution', 'xresolution', 'yresolution',
+    'x_resolution', 'y_resolution', 'bits', 'bits_per_sample', 'compression', 'icc_profile', 'exif_offset'];
+
+  function isTechnicalMetadataKey(key) {
+    var normalized = Utils.trim(Utils.text(key)).toLowerCase().replace(/[\s-]+/g, '_');
+    var compact = normalized.replace(/_/g, '');
+    if (compact.indexOf('jfif') !== -1) return true;
+    for (var i = 0; i < TECHNICAL_METADATA_KEYS.length; i += 1) {
+      if (compact === TECHNICAL_METADATA_KEYS[i].replace(/_/g, '')) return true;
+    }
+    return false;
+  }
+
+  function metadataFieldCount(aiMetadata, metadata) {
+    if (Utils.isObject(aiMetadata) && aiMetadata.descriptive_fields !== undefined && aiMetadata.descriptive_fields !== null) {
+      var declared = Utils.num(aiMetadata.descriptive_fields, NaN);
+      if (isFinite(declared) && declared >= 0) return declared;
+    }
+    var source = Utils.isObject(metadata) ? metadata : {};
+    return Object.keys(source).filter(function (key) {
+      return !isTechnicalMetadataKey(key);
+    }).length;
+  }
+
+  /** Kişi ve yüz sayıları ayrı modüllerden gelir; asla biri diğerinden türetilmez. */
+  function peopleFacesText(peopleCount, faceCount) {
+    if (peopleCount === null && faceCount === null) return 'Kişi ve yüz analizi alınamadı.';
+    var text = (peopleCount === null ? 'kişi: analiz yok' : peopleCount + ' kişi') + ' · ' +
+      (faceCount === null ? 'yüz: analiz yok' : faceCount + ' yüz');
+    if (peopleCount !== null && faceCount !== null && peopleCount !== faceCount) {
+      text += ' · ayrı modüller, sayılar eşit olmak zorunda değil';
+    }
+    return text;
+  }
+
+  /** Metadata durumunu tek yerden, ayrıştırılmış biçimde döndürür. */
+  function metadataBrief(aiMetadata, metadata) {
+    var hasAiMetadata = Utils.isObject(aiMetadata);
+    var fields = metadataFieldCount(aiMetadata, metadata);
+    var matches = hasAiMetadata ? Utils.arr(aiMetadata.matches) : [];
+    var evidence = hasAiMetadata ? Utils.arr(aiMetadata.evidence) : [];
+    var inspectedRaw = hasAiMetadata ? Utils.num(aiMetadata.inspected_fields, NaN) : NaN;
+    var inspected = isFinite(inspectedRaw) ? inspectedRaw : null;
+    var partial = !!(hasAiMetadata && aiMetadata.partial === true);
+    var state = 'unavailable';
+    if (hasAiMetadata && aiMetadata.status !== 'unavailable') {
+      if (aiMetadata.status === 'error') state = 'error';
+      else if (matches.length) state = 'matched';
+      else if (!fields) state = partial ? 'partial' : 'empty';
+      else if (partial) state = 'partial';
+      else state = 'clean';
+    }
+
+    var readText = fields ? fields + ' içerik alanı' : 'içerik alanı okunamadı';
+    var traceText = matches.length ? matches.length + ' AI izi' : 'AI izi yok';
+    var texts = {
+      unavailable: 'Metadata analizi alınamadı.',
+      error: 'Metadata okunamadı' + (inspected ? ' (' + inspected + ' alan denendi)' : ' (okuma hatası)') + '.',
+      empty: 'Okunabilir içerik alanı yok (teknik JFIF hariç) · ' + traceText + '.',
+      partial: fields
+        ? fields + ' içerik alanı okundu (kısmi; teknik JFIF hariç) · ' + traceText + '.'
+        : 'Okuma kısmi, içerik alanı alınamadı · ' + traceText + '.',
+      clean: readText + ' okundu (teknik JFIF hariç) · ' + traceText + '.',
+      matched: readText + (partial ? ' okundu (kısmi) · ' : ' okundu · ') + traceText + ': ' + matches.join(', ') + '.'
+    };
+
+    return {
+      state: state,
+      fields: fields,
+      inspected: inspected,
+      partial: partial,
+      matches: matches,
+      evidence: evidence,
+      matchesCount: matches.length,
+      readText: readText,
+      traceText: traceText,
+      text: texts[state] || texts.unavailable
+    };
+  }
+
   function aiProbability(ai) {
     if (!ai || ai.status !== 'ok' || !Utils.isObject(ai.result)) return null;
     return Utils.firstOf(ai.result.ensemble_ai_probability, ai.result.ai_probability);
@@ -419,7 +505,7 @@
   /* ------------------------------------------------------------------ *
    * Katman (overlay) kutuları — yüzde tabanlı, ölçekten bağımsız
    * ------------------------------------------------------------------ */
-  function overlayBox(kind, rect, size, label) {
+  function overlayBox(kind, rect, size, label, index) {
     var percent = Geo.percent(rect, size);
     if (!percent) return null;
     var box = Dom.el('div', { className: 'box box--' + kind });
@@ -428,11 +514,262 @@
     Dom.prop(box, 'width', Math.max(percent.width, 0.4).toFixed(3) + '%');
     Dom.prop(box, 'height', Math.max(percent.height, 0.4).toFixed(3) + '%');
     if (label) {
-      var labelEl = Dom.el('span', { className: 'box__label' });
-      Dom.append(labelEl, mk('span', '', label));
+      var number = String(Utils.num(index, 0) + 1);
+      var labelEl = Dom.el('span', {
+        className: 'box__label',
+        attrs: { 'data-kind': kind, 'data-index': number, title: label }
+      });
+      Dom.append(labelEl,
+        mk('span', 'box__label__num', number),
+        mk('span', 'box__label__full', label));
       Dom.append(box, labelEl);
+      Dom.attr(box, 'aria-label', label);
     }
     return box;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Etiket yerleşimi: kutular ASLA kaydırılmaz. Her etiket kutunun
+   * çevresindeki aday konumlara sığdırılır; hiçbiri çakışmıyorsa tam
+   * etiket, dar/çakışık alanda yalnızca sıra numarası gösterilir.
+   * Tam etiket title/aria-label'da ve Kişi & yaş / ayrıntı listelerinde kalır.
+   * ------------------------------------------------------------------ */
+  var OVERLAY_HIDE_CLASS = { person: 'hide-person', face: 'hide-face', orb: 'hide-orb' };
+  var overlayLayoutSchedule = null;
+  var overlayLayoutTries = 0;
+  var OVERLAY_LAYOUT_MAX_TRIES = 24;
+
+  function overlayHasClass(overlay, name) {
+    if (!overlay || !name) return false;
+    if (overlay.classList && typeof overlay.classList.contains === 'function') {
+      return overlay.classList.contains(name);
+    }
+    return (' ' + Utils.text(overlay.className) + ' ').indexOf(' ' + name + ' ') !== -1;
+  }
+
+  function overlayKindVisible(overlay, kind) {
+    var hide = OVERLAY_HIDE_CLASS[kind];
+    return hide ? !overlayHasClass(overlay, hide) : true;
+  }
+
+  function overlayLabels(overlay) {
+    if (!overlay || typeof overlay.querySelectorAll !== 'function') return [];
+    var result = [];
+    /* Utils.arr yalnızca gerçek dizileri kabul eder; NodeList'i elle geziyoruz. */
+    var nodes = overlay.querySelectorAll('.box');
+    for (var index = 0; index < nodes.length; index += 1) {
+      var box = nodes[index];
+      var label = typeof box.querySelector === 'function' ? box.querySelector('.box__label') : null;
+      if (label) result.push({ box: box, label: label });
+    }
+    return result;
+  }
+
+  function rectOverlap(a, b) {
+    var width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    var height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return width > 0 && height > 0 ? width * height : 0;
+  }
+
+  function labelCandidates(rect, size, gap) {
+    var width = size.width;
+    var height = size.height;
+    return [
+      { left: rect.left, top: rect.top - height - gap },
+      { left: rect.right - width, top: rect.top - height - gap },
+      { left: rect.left + (rect.right - rect.left) / 2 - width / 2, top: rect.top - height - gap },
+      { left: rect.left + gap, top: rect.top + gap },
+      { left: rect.right - width - gap, top: rect.top + gap },
+      { left: rect.left, top: rect.bottom + gap },
+      { left: rect.right - width, top: rect.bottom + gap },
+      { left: rect.left + gap, top: rect.bottom - height - gap },
+      { left: rect.right + gap, top: rect.top },
+      { left: rect.left - width - gap, top: rect.top }
+    ];
+  }
+
+  function pickLabelSpot(bounds, placed, boxes, own, rect, size, gap) {
+    var candidates = labelCandidates(rect, size, gap);
+    var best = null;
+    candidates.forEach(function (candidate) {
+      var left = Math.min(Math.max(candidate.left, 0), Math.max(bounds.width - size.width, 0));
+      var top = Math.min(Math.max(candidate.top, 0), Math.max(bounds.height - size.height, 0));
+      var area = { left: left, top: top, right: left + size.width, bottom: top + size.height };
+      var labelOverlap = placed.reduce(function (total, item) {
+        return total + rectOverlap(area, item);
+      }, 0);
+      var boxOverlap = boxes.reduce(function (total, item) {
+        return item === own ? total : total + rectOverlap(area, item);
+      }, 0);
+      var score = labelOverlap * 1000 + boxOverlap;
+      if (!best || score < best.score) best = { left: left, top: top, score: score, labelOverlap: labelOverlap };
+    });
+    return best;
+  }
+
+  function labelGridSpot(bounds, placed, rect, size) {
+    /* Kutu çevresindeki adaylar doluysa tüm katmanı tarayıp en yakın boş yeri bul. */
+    var stepX = Math.max(6, Math.round(size.width / 2));
+    var stepY = Math.max(6, Math.round(size.height));
+    var best = null;
+    for (var top = 0; top <= bounds.height - size.height; top += stepY) {
+      for (var left = 0; left <= bounds.width - size.width; left += stepX) {
+        var area = { left: left, top: top, right: left + size.width, bottom: top + size.height };
+        var overlap = placed.reduce(function (total, item) {
+          return total + rectOverlap(area, item);
+        }, 0);
+        var dx = Math.max(0, Math.max(rect.left - area.right, area.left - rect.right));
+        var dy = Math.max(0, Math.max(rect.top - area.bottom, area.top - rect.bottom));
+        var score = overlap * 1000 + dx + dy;
+        if (!best || score < best.score) best = { left: left, top: top, score: score, labelOverlap: overlap };
+        if (!overlap && !dx && !dy) return best;
+      }
+    }
+    return best;
+  }
+
+  function overlayLabelLayout(overlay) {
+    if (!overlay || typeof overlay.getBoundingClientRect !== 'function') return;
+    var overlayRect = overlay.getBoundingClientRect();
+    if (!overlayRect.width || !overlayRect.height) {
+      /* Görsel henüz yerleşmediyse (yükleniyor / panel kapalı) birkaç kez dene. */
+      retryOverlayLayout(overlay);
+      return;
+    }
+    overlayLayoutTries = 0;
+
+    var entries = overlayLabels(overlay).filter(function (entry) {
+      return overlayKindVisible(overlay, entry.label.getAttribute('data-kind'));
+    });
+    if (!entries.length) return;
+
+    var boxes = entries.map(function (entry) {
+      var boxRect = entry.box.getBoundingClientRect();
+      var rect = {
+        left: boxRect.left - overlayRect.left,
+        top: boxRect.top - overlayRect.top,
+        right: boxRect.right - overlayRect.left,
+        bottom: boxRect.bottom - overlayRect.top
+      };
+      return { entry: entry, rect: rect, boxRect: boxRect };
+    });
+    var bounds = { width: overlayRect.width, height: overlayRect.height };
+    var gap = 2;
+    var placed = [];
+    /* Çok dar katmanda tam etiket hiç denenmez, doğrudan numara kullanılır. */
+    var tiny = bounds.width < 72 || bounds.height < 44;
+
+    boxes.forEach(function (item) {
+      var label = item.entry.label;
+      label.classList.remove('box__label--compact');
+      Dom.prop(label, 'maxWidth', 'none');
+      Dom.prop(label, 'left', '0px');
+      Dom.prop(label, 'top', '0px');
+      var size = { width: label.offsetWidth || 0, height: label.offsetHeight || 0 };
+      if (!size.width || !size.height) return;
+
+      var boxRects = boxes.map(function (one) { return one.rect; });
+      var choice = null;
+      /* 1) Tam etiket yalnız kutunun hemen çevresinde boş yer varsa yazılır. */
+      if (!tiny && size.width <= bounds.width) {
+        choice = pickLabelSpot(bounds, placed, boxRects, item.rect, item.rect, size, gap);
+        if (choice && choice.labelOverlap > 0) choice = null;
+      }
+      /* 2) Yer yoksa yalnızca sıra numarası: önce kutu çevresi, sonra katman taraması. */
+      if (!choice) {
+        label.classList.add('box__label--compact');
+        size = { width: label.offsetWidth || 0, height: label.offsetHeight || 0 };
+        if (!size.width || !size.height) return;
+        choice = pickLabelSpot(bounds, placed, boxRects, item.rect, item.rect, size, gap);
+        if (!choice || choice.labelOverlap > 0) {
+          var grid = labelGridSpot(bounds, placed, item.rect, size);
+          /* Uzağa düşen numara kutusuyla eşleşmeyi kaybettirir; makul mesafede kal. */
+          if (grid && grid.labelOverlap === 0) {
+            var centerX = (grid.left + size.width / 2) - (item.rect.left + item.rect.right) / 2;
+            var centerY = (grid.top + size.height / 2) - (item.rect.top + item.rect.bottom) / 2;
+            var reach = Math.max(80, Math.min(bounds.width, bounds.height) * 0.55);
+            if (Math.sqrt(centerX * centerX + centerY * centerY) <= reach) choice = grid;
+          }
+        }
+      }
+      if (!choice) return;
+
+      var borderLeft = item.entry.box.clientLeft || 0;
+      var borderTop = item.entry.box.clientTop || 0;
+      Dom.prop(label, 'left', Math.round(choice.left - item.rect.left - borderLeft) + 'px');
+      Dom.prop(label, 'top', Math.round(choice.top - item.rect.top - borderTop) + 'px');
+      /* Etiket katmandan taşmasın: kalan genişlik yazıyı üç noktayla kısaltır. */
+      var room = Math.max(bounds.width - choice.left, 0);
+      if (room < size.width) Dom.prop(label, 'maxWidth', Math.floor(room) + 'px');
+      placed.push({
+        /* 1px pay: piksel yuvarlaması komşu etiketleri üst üste bindirmesin. */
+        left: choice.left - 1, top: choice.top - 1,
+        right: Math.min(choice.left + size.width + 1, bounds.width),
+        bottom: Math.min(choice.top + size.height + 1, bounds.height)
+      });
+    });
+  }
+
+  function retryOverlayLayout(overlay) {
+    if (overlayLayoutTries >= OVERLAY_LAYOUT_MAX_TRIES) return;
+    overlayLayoutTries += 1;
+    setTimeout(function () { overlayLabelLayout(overlay); }, 60);
+  }
+
+  function scheduleOverlayLayout(overlay) {
+    if (overlayLayoutSchedule) {
+      overlayLayoutSchedule();
+      return;
+    }
+    overlayLabelLayout(overlay);
+  }
+
+  function bindOverlayResize() {
+    if (overlayLayoutSchedule || typeof window === 'undefined') return;
+    var raf = window.requestAnimationFrame
+      ? window.requestAnimationFrame.bind(window)
+      : function (fn) { return setTimeout(fn, 16); };
+    var pending = false;
+    var run = function () {
+      pending = false;
+      var overlay = byId('overlay');
+      if (overlay) overlayLabelLayout(overlay);
+    };
+    overlayLayoutSchedule = function () {
+      if (pending) return;
+      pending = true;
+      raf(run);
+    };
+    window.addEventListener('resize', overlayLayoutSchedule);
+    window.addEventListener('orientationchange', overlayLayoutSchedule);
+    if (typeof window.ResizeObserver === 'function') {
+      try {
+        var overlay = byId('overlay');
+        if (overlay) {
+          new window.ResizeObserver(overlayLayoutSchedule).observe(overlay);
+          /* Kutuların giriş animasyonu transform ile ölçüyü kaydırdığı için
+             animasyon bittiğinde yerleşimi bir kez daha tazele. */
+          overlay.addEventListener('animationend', overlayLayoutSchedule);
+        }
+      } catch (error) {
+        /* ResizeObserver desteklenmiyorsa resize dinleyicisi yeterli */
+      }
+    }
+  }
+
+  function previewLayoutSignal() {
+    var overlay = byId('overlay');
+    if (!overlay) return;
+    overlayLayoutTries = 0;
+    scheduleOverlayLayout(overlay);
+  }
+
+  function bindOverlayPreviewLoad() {
+    var image = byId('preview-img');
+    if (!image || typeof image.addEventListener !== 'function') return;
+    /* Aynı dinleyici tekrar eklenmez; görsel yüklenince yerleşim tazelenir. */
+    image.addEventListener('load', previewLayoutSignal);
+    image.addEventListener('error', previewLayoutSignal);
   }
 
   function renderOverlay(report) {
@@ -453,7 +790,7 @@
         if (!rect) return;
         var confidence = Utils.isArray(box) && box.length > 4 ? Utils.num(box[4], NaN) : NaN;
         var label = 'Kişi ' + (index + 1) + (isFinite(confidence) ? ' · ' + Utils.formatPercent(confidence) : '');
-        var node = overlayBox('person', rect, size, label);
+        var node = overlayBox('person', rect, size, label, index);
         if (node) nodes.push(node);
       });
     }
@@ -467,17 +804,20 @@
         if (face.age !== null && face.age !== undefined) {
           label += ' · ~' + Math.round(Utils.num(face.age, 0)) + ' yaş';
         }
-        var node = overlayBox('face', rect, size, label);
+        var node = overlayBox('face', rect, size, label, index);
         if (node) nodes.push(node);
       });
     }
 
-    regionRects(report).slice(0, limit).forEach(function (item) {
-      var node = overlayBox('orb', item.rect, size, item.label);
+    regionRects(report).slice(0, limit).forEach(function (item, index) {
+      var node = overlayBox('orb', item.rect, size, item.label, index);
       if (node) nodes.push(node);
     });
 
     Dom.append(overlay, nodes);
+    bindOverlayResize();
+    bindOverlayPreviewLoad();
+    scheduleOverlayLayout(overlay);
   }
 
   /* ------------------------------------------------------------------ *
@@ -783,8 +1123,8 @@
     var box = Dom.el('div', { className: 'metric' });
     var labelEl = Dom.el('div', { className: 'metric__label' });
     Dom.append(labelEl, icon(iconName), mk('span', '', label));
-    Dom.append(box, labelEl, mk('div', { className: 'metric__value' }, value));
-    if (hint) Dom.append(box, mk('div', { className: 'metric__hint' }, hint));
+    Dom.append(box, labelEl, mk('div', 'metric__value', value));
+    if (hint) Dom.append(box, mk('div', 'metric__hint', hint));
     return box;
   }
 
@@ -850,14 +1190,20 @@
       .map(function (face) { return Utils.num(face && face.age, NaN); })
       .filter(function (age) { return isFinite(age); });
 
+    var metaBrief = metadataBrief(report.aiMetadata, report.metadata);
+    var peopleOk = !!(report.people && report.people.status === 'ok');
+    var peopleCount = peopleOk ? Utils.num(report.people.count, 0) : null;
+    var facesOk = !!(faces && faces.status === 'ok');
+    var faceCount = facesOk ? Utils.num(faces.count, faceItems.length) : null;
+
     var metrics = Dom.el('div', { className: 'metrics' });
     Dom.append(metrics,
       metric('Kişi', 'groups',
-        report.people && report.people.status === 'ok' ? String(Utils.num(report.people.count, 0)) : '—',
-        report.people && report.people.status === 'ok' ? 'tespit edilen' : 'analiz yok'),
+        peopleCount === null ? '—' : String(peopleCount),
+        peopleCount === null ? 'analiz yok' : 'tespit edilen kişi'),
       metric('Yüz', 'face',
-        faces && faces.status === 'ok' ? String(Utils.num(faces.count, faceItems.length)) : '—',
-        faces && faces.status !== 'ok' ? 'analiz yok' : ''),
+        faceCount === null ? '—' : String(faceCount),
+        faceCount === null ? 'analiz yok' : 'tespit edilen yüz'),
       metric('Yaş aralığı', 'cake',
         ages.length ? '~' + Math.round(Math.min.apply(null, ages)) + '–' + Math.round(Math.max.apply(null, ages)) : '—',
         ages.length ? ages.length + ' yüzden tahmin' : ''),
@@ -867,9 +1213,14 @@
       metric('Kopya bölge', 'content_copy',
         String(regionRects(report).length),
         'ORB kutuları'),
-      metric('Metadata izi', 'policy',
-        report.aiMetadata ? String(Utils.arr(report.aiMetadata.matches).length) : '—',
-        'üretim aracı eşleşmesi'));
+      metric('Okunan alan', 'description',
+        metaBrief.state === 'unavailable' || metaBrief.state === 'error' ? '—' : String(metaBrief.fields),
+        metaBrief.state === 'error' ? 'okuma hatası'
+          : (metaBrief.state === 'unavailable' ? 'analiz yok' : 'metadata · teknik JFIF hariç')),
+      metric('AI izi', 'policy',
+        metaBrief.state === 'unavailable' || metaBrief.state === 'error' ? '—' : String(metaBrief.matchesCount),
+        metaBrief.state === 'error' ? 'okuma hatası'
+          : (metaBrief.state === 'unavailable' ? 'analiz yok' : 'üretim aracı eşleşmesi')));
     Dom.append(host, metrics);
 
     Dom.append(host, sectionTitle('Modül durumları'));
@@ -877,11 +1228,9 @@
       kvRow('Özellik tabanlı sahtecilik', forgeryStatusText(report.forgery), report.forgery && report.forgery.note),
       kvRow('Kopyala-taşı (ORB)', copyStatusText(report.copyMove)),
       kvRow('AI modelleri', aiStatusText(report.ai)),
-      kvRow('Metadata', report.aiMetadata
-        ? (Utils.arr(report.aiMetadata.matches).length
-          ? Utils.arr(report.aiMetadata.matches).join(', ')
-          : 'üretim izi bulunmadı')
-        : 'analiz alınamadı')
+      kvRow('Kişi ve yüz sayısı', peopleFacesText(peopleCount, faceCount),
+        'Kişi sayısı yüzlerden türetilmez: bir kişide birden çok yüz olabilir ya da yüz tespit edilemeyebilir.'),
+      kvRow('Metadata', metaBrief.text)
     ]));
 
     Dom.append(host, callout(NS.Signals.DISCLAIMER + (report.note ? ' ' + report.note : ''), signals.level === 'high'));
@@ -909,9 +1258,23 @@
 
     var metadata = report.metadata || {};
     var keys = Object.keys(metadata);
+    var metaBrief = metadataBrief(report.aiMetadata, metadata);
     Dom.append(host, sectionTitle('EXIF / metadata'));
+    Dom.append(host, kvTable([
+      kvRow('Okunan içerik alanı', metaBrief.state === 'error' || metaBrief.state === 'unavailable'
+        ? '—' : String(metaBrief.fields),
+        'Teknik JFIF alanları (sürüm, yoğunluk, birim) bu sayıya dahil değildir.'),
+      kvRow('Kısmi okuma', metaBrief.state === 'unavailable' ? '—' : (metaBrief.partial ? 'evet' : 'hayır'),
+        metaBrief.partial ? 'Bazı alanlar okunamadı; sonuç eksik olabilir.' : ''),
+      kvRow('İncelenen alan', metaBrief.inspected === null ? '—' : String(metaBrief.inspected), 'metadata tarayıcısının baktığı alan'),
+      kvRow('AI izi', metaBrief.state === 'unavailable' ? '—'
+        : (metaBrief.state === 'error' ? 'okuma hatası' : metaBrief.traceText),
+        metaBrief.matchesCount ? metaBrief.matches.join(', ') : 'üretim aracı eşleşmesi yok')
+    ]));
     if (!keys.length) {
-      Dom.append(host, callout('Okunabilir metadata alanı yok.'));
+      Dom.append(host, callout(metaBrief.state === 'error'
+        ? 'Metadata okunamadı; dosya sağlam olsa da etiketler erişilemiyor olabilir.'
+        : 'Okunabilir metadata alanı yok (etiketsiz dosya).'));
     } else {
       Dom.append(host, kvTable(keys.map(function (key) {
         var value = metadata[key];
@@ -922,12 +1285,13 @@
     var aiMetadata = report.aiMetadata;
     if (aiMetadata) {
       Dom.append(host, sectionTitle('Yapay zekâ üretim izleri'));
-      var matches = Utils.arr(aiMetadata.matches);
+      var evidence = metaBrief.evidence;
       Dom.append(host, kvTable([
-        kvRow('Eşleşen araç', matches.length ? matches.join(', ') : 'yok'),
-        kvRow('İncelenen alan', String(Utils.num(aiMetadata.inspected_fields, 0)))
+        kvRow('Eşleşen araç', metaBrief.matchesCount ? metaBrief.matches.join(', ') : 'yok'),
+        kvRow('İz sayısı', String(metaBrief.matchesCount)),
+        kvRow('Durum', metaBrief.state === 'error' ? 'okuma hatası'
+          : (metaBrief.matchesCount ? 'işaretli' : (metaBrief.partial ? 'kısmi · iz yok' : 'iz yok')))
       ]));
-      var evidence = Utils.arr(aiMetadata.evidence);
       if (evidence.length) {
         var list = Dom.el('ul', { className: 'verdict__reasons' });
         evidence.forEach(function (item) {
@@ -941,6 +1305,8 @@
         Dom.append(host, list);
       }
       if (aiMetadata.note) Dom.append(host, callout(Utils.text(aiMetadata.note)));
+    } else {
+      Dom.append(host, callout('Yapay zekâ izi analizi alınamadı.'));
     }
 
     if (report.note) Dom.append(host, callout(report.note, true));
@@ -955,10 +1321,27 @@
     Dom.append(host, sectionTitle('Kişi sayımı'));
     Dom.append(host, kvTable([
       kvRow('Durum', people ? statusText(people.status) : 'alınamadı'),
-      kvRow('Kişi sayısı', people && people.status === 'ok' ? String(Utils.num(people.count, 0)) : '—'),
+      kvRow('Kişi sayısı', people && people.status === 'ok' ? String(Utils.num(people.count, 0)) : '—',
+        'Yüz sayısından türetilmez.'),
       kvRow('Motor', 'PersonDetector'),
       kvRow('Not', Utils.trim(Utils.text(people && people.note)) || '—')
     ]));
+
+    /* Görseldeki kompakt numaraların tam etiket karşılığı burada durur. */
+    var personBoxes = people && people.status === 'ok' ? Utils.arr(people.boxes) : [];
+    Dom.append(host, sectionTitle('Kişi kutuları'));
+    if (!personBoxes.length) {
+      Dom.append(host, callout(people && people.status === 'ok'
+        ? 'Kişi kutusu bulunamadı.'
+        : 'Kişi analizi alınamadı.'));
+    } else {
+      Dom.append(host, kvTable(personBoxes.slice(0, Config.limits.maxOverlayItems).map(function (box, index) {
+        var confidence = Utils.isArray(box) && box.length > 4 ? Utils.num(box[4], NaN) : NaN;
+        return kvRow('Kişi ' + (index + 1),
+          isFinite(confidence) ? Utils.formatPercent(confidence) + ' güven' : 'kutu',
+          'Görseldeki ' + (index + 1) + ' numaralı kutu.');
+      })));
+    }
 
     var faces = report.faces;
     var items = faces && faces.status === 'ok' ? Utils.arr(faces.faces) : [];
@@ -973,6 +1356,12 @@
     Dom.append(host, kvTable([
       kvRow('Durum', faces ? statusText(faces.status) : 'alınamadı'),
       kvRow('Yüz sayısı', faces && faces.status === 'ok' ? String(Utils.num(faces.count, items.length)) : '—'),
+      kvRow('Kişi / yüz farkı', personBoxes.length && items.length
+        ? (personBoxes.length === items.length
+          ? 'aynı (' + items.length + ')'
+          : personBoxes.length + ' kişi · ' + items.length + ' yüz')
+        : '—',
+        'İki sayı ayrı modüllerden gelir; bir kişide birden çok yüz olabilir, yüz tespit edilemeyen kişi bulunabilir.'),
       kvRow('Ortalama yaş', average === null ? '—' : '~' + average),
       kvRow('En küçük / en büyük', ages.length
         ? '~' + Math.round(Math.min.apply(null, ages)) + ' / ~' + Math.round(Math.max.apply(null, ages))
@@ -1235,12 +1624,19 @@
       textList(ai && ai.limitations).concat(textList(comparison && comparison.limitations)).join(' '));
 
     var people = report.people;
+    var personBoxes = people && people.status === 'ok' ? Utils.arr(people.boxes) : [];
     groups += fillGroup('detail-people', 'detail-people-rows', 'detail-people-note', [
       kvRow('Durum', people ? statusText(people.status) : 'alınamadı'),
-      kvRow('Kişi sayısı', people && people.status === 'ok' ? String(Utils.num(people.count, 0)) : '—'),
-      kvRow('Kutu sayısı', String(Utils.arr(people && people.boxes).length), 'en fazla 100 kutu çizilir'),
+      kvRow('Kişi sayısı', people && people.status === 'ok' ? String(Utils.num(people.count, 0)) : '—',
+        'yüz sayısından türetilmez'),
+      kvRow('Kutu sayısı', String(personBoxes.length), 'en fazla ' + Config.limits.maxOverlayItems + ' kutu çizilir'),
       kvRow('Motor', 'PersonDetector')
-    ], people && people.note);
+    ].concat(personBoxes.slice(0, 40).map(function (box, index) {
+      var confidence = Utils.isArray(box) && box.length > 4 ? Utils.num(box[4], NaN) : NaN;
+      return kvRow('Kişi ' + (index + 1),
+        isFinite(confidence) ? Utils.formatPercent(confidence) + ' güven' : 'kutu',
+        'görseldeki ' + (index + 1) + ' numaralı etiket');
+    })), people && people.note);
 
     var faces = report.faces;
     var faceItems = faces && faces.status === 'ok' ? Utils.arr(faces.faces) : [];
@@ -1256,24 +1652,43 @@
       })).concat(faceItems.length > 40 ? [kvRow('Not', 'İlk 40 yüz listelendi.')] : []),
       faces && faces.message);
 
+    var metaBrief = metadataBrief(aiMetadata, meta);
     var metadataRows = Object.keys(meta).map(function (key) {
       var value = meta[key];
       return kvRow(key, typeof value === 'object' ? JSON.stringify(value) : Utils.text(value));
     });
-    if (!metadataRows.length) metadataRows.push(kvRow('Metadata', 'Okunabilir metadata alanı yok.'));
     groups += fillGroup('detail-metadata', 'detail-metadata-rows', 'detail-metadata-note',
-      metadataRows.concat([
+      [
+        kvRow('Okunan içerik alanı', metaBrief.state === 'error' || metaBrief.state === 'unavailable'
+          ? '—' : String(metaBrief.fields), 'teknik JFIF alanları sayılmaz'),
+        kvRow('Kısmi okuma', metaBrief.state === 'unavailable' ? '—' : (metaBrief.partial ? 'evet' : 'hayır')),
+        kvRow('İncelenen alan', metaBrief.inspected === null ? '—' : String(metaBrief.inspected)),
+        kvRow('AI izi', metaBrief.state === 'unavailable'
+          ? '—' : (metaBrief.state === 'error' ? 'okuma hatası'
+            : (metaBrief.matchesCount ? metaBrief.matchesCount + ' iz: ' + metaBrief.matches.join(', ') : 'yok')))
+      ].concat(metadataRows.length ? metadataRows
+        : (metaBrief.state === 'error' || metaBrief.state === 'unavailable' ? []
+          : [kvRow('Metadata', 'Okunabilir metadata alanı yok.')])).concat([
         kvRow('Biçim', Utils.trim(Utils.text(report.image && report.image.format)) || 'Bilinmiyor'),
         kvRow('Çözünürlük', Utils.num(report.image && report.image.width, 0) + ' × ' +
           Utils.num(report.image && report.image.height, 0) + ' px'),
         kvRow('Dosya boyutu', Utils.formatBytes(report.image && report.image.bytes))
-      ]), '');
+      ]), metaBrief.state === 'unavailable' ? 'Metadata analizi alınamadı.'
+        : (metaBrief.state === 'error' ? 'Metadata okunamadı.'
+          : (metaBrief.state === 'empty' ? 'Okunabilir içerik alanı yok; teknik JFIF alanları sayılmaz.'
+            : (metaBrief.partial ? 'Okuma kısmi; bazı alanlar eksik olabilir.' : ''))));
 
     groups += fillGroup('detail-ai-metadata', 'detail-ai-metadata-rows', 'detail-ai-metadata-note',
       [
-        kvRow('Eşleşen araç', Utils.arr(aiMetadata && aiMetadata.matches).join(', ') || 'yok'),
-        kvRow('İncelenen alan', String(Utils.num(aiMetadata && aiMetadata.inspected_fields, 0)))
-      ].concat(Utils.arr(aiMetadata && aiMetadata.evidence).map(function (item) {
+        kvRow('Durum', metaBrief.state === 'unavailable' ? 'analiz yok'
+          : (metaBrief.state === 'error' ? 'okuma hatası'
+            : (metaBrief.matchesCount ? 'işaretli' : (metaBrief.partial ? 'kısmi · iz yok' : 'iz yok')))),
+        kvRow('Eşleşen araç', metaBrief.state === 'unavailable' || metaBrief.state === 'error' ? '—'
+          : (metaBrief.matches.length ? metaBrief.matches.join(', ') : 'yok')),
+        kvRow('İz sayısı', metaBrief.state === 'unavailable' || metaBrief.state === 'error'
+          ? '—' : String(metaBrief.matchesCount)),
+        kvRow('İncelenen alan', metaBrief.inspected === null ? '—' : String(metaBrief.inspected))
+      ].concat(metaBrief.evidence.map(function (item) {
         var parts = [
           Utils.trim(Utils.text(item && item.field)),
           Utils.trim(Utils.text(item && item.marker))
@@ -1575,6 +1990,8 @@
       var overlay = byId('overlay');
       if (!overlay) return View;
       Dom.cls(overlay, 'hide-' + kind, !visible);
+      /* Katman aç/kapandığında etiketler kalan alana yeniden yerleşir. */
+      scheduleOverlayLayout(overlay);
       return View;
     },
 

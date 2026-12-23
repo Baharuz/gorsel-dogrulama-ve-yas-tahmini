@@ -108,7 +108,11 @@ Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 
 ## Kişi tespiti (US5)
 
-Selen'in `person_detector.py` modülü web analizine bağlandı. YOLOv8n yalnızca kişi sınıfını, 0.4 güven eşiğiyle tarar. Sonuçlarda kişi sayısı ve numaralı kutuların çizildiği JPEG gösterilir. Yüklenen görsel bellekte işlenir; EXIF yönü düzeltilir ve uzun kenarı en fazla 1200 piksele indirilir. GIF için ilk kare kullanılır. API `people` alanında durum, sayı, kutular, görselleştirme ve işlenen boyutları döndürür; kutu koordinatları bu boyutlara göredir.
+YOLOv8n kişi kutularını, YuNet yüzleri bağımsız sayar. Kısmen görünen bir kişi için yüz bulunabilir ancak kişi kutusu bulunmayabilir. Yüz sayısı kişi sayısını değiştirmez. Eşleştirme için yüzün en az %60’ının kişi kutusu içinde kalması ve yüz merkezinin alt %20’lik bölümün dışında olması gerekir. Aynı kişiye en fazla bir yüz kesin olarak atanır. Yakın adaylar belirsiz kalır.
+
+Kalabalık önizlemelerde kutuların koordinatları sabit kalır. Uzun etiketler gerektiğinde numaraya kısalır. Kişi ve yüz bilgileri sonuç sekmesinde incelenebilir.
+
+Selen'in `person_detector.py` modülü web analizine bağlandı. YOLOv8n yalnızca kişi sınıfını, 0,3 güven eşiğiyle tarar. Sonuçlarda kişi sayısı ve numaralı kutuların çizildiği JPEG gösterilir. Yüklenen görsel bellekte işlenir; EXIF yönü düzeltilir ve uzun kenarı en fazla 1200 piksele indirilir. GIF için ilk kare kullanılır. API `people` alanında durum, sayı, kutular, görselleştirme ve işlenen boyutları döndürür; kutu koordinatları bu boyutlara göredir.
 
 Kurulum: `python -m pip install -r requirements.txt`. İlk kişi analizinde `yolov8n.pt` otomatik indirilir; bu aşamada internet gerekir. Sonraki isteklerde model bellekte tekrar kullanılır. Model indirilemiyor veya çalışmıyorsa diğer analizler devam eder; kişi sayısı sıfır yerine kullanılamıyor olarak raporlanır. Model ağırlıkları ve CLI sonuç görselleri git dışında tutulur. OpenCV için Ultralytics'in kullandığı `opencv-python` paketi seçildi; aynı ortamda headless sürümle birlikte kurmayın.
 

@@ -558,14 +558,9 @@
       }
 
       var aiMetadata = data.aiMetadata;
-      if (aiMetadata && Utils.arr(aiMetadata.matches).length) {
-        reasons.push('Metadata içinde üretim aracı izi bulundu.');
-      }
-
-      var metadata = data.metadata;
-      if (Utils.isObject(metadata) && Object.keys(metadata).length) {
-        var software = Utils.text(metadata.Software || metadata.software);
-        if (software) reasons.push('Metadata "Software" alanı dolu.');
+      if (aiMetadata && aiMetadata.status !== 'error' && aiMetadata.status !== 'unavailable'
+          && Utils.arr(aiMetadata.matches).length) {
+        reasons.push('Metadata içinde AI üretimine ilişkin bir işaret bulundu.');
       }
 
       var count = reasons.length;

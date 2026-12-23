@@ -25,8 +25,8 @@
     "noErrors": true
   },
   "diagnostics": {
-    "firstResponseMs": 11863,
-    "responseBytes": 327659,
+    "firstResponseMs": 7062,
+    "responseBytes": 327696,
     "firstRows": 10,
     "us3": {
       "Detectra": {
@@ -46,7 +46,7 @@
       }
     },
     "resetRows": 0,
-    "secondResponseMs": 3592,
+    "secondResponseMs": 2591,
     "secondRows": 10,
     "validation": "selection"
   },

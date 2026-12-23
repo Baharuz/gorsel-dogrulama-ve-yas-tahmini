@@ -18,6 +18,8 @@ class Fallbacks:
             'matches': [],
             'evidence': [message],
             'inspected_fields': 0,
+            'descriptive_fields': 0,
+            'partial': False,
             'message': message,
             'note': '',
         }

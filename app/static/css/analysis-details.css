@@ -145,6 +145,18 @@
   display: none;
 }
 
+/* XMP adresleri ve kesintisiz EXIF metinleri kartı genişletmemeli. */
+.card--results,
+.card--results .tab-panel,
+.card--results .details__group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card--results .kv {
+  table-layout: fixed;
+}
+
 /* ---------- Tablolar (.kv ile birlikte kullanılır) ---------- */
 
 .details__table {
@@ -319,6 +331,69 @@
 @media (max-width: 480px) {
   #result-tabs md-primary-tab md-icon {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   GÖRSEL KATMAN ETİKETLERİ — çakışmasız yerleşim
+   --------------------------------------------------------------------------
+   Yerleşimi JS hesaplar (.box__label konumları px olarak yazılır). Kutular
+   asla kaydırılmaz; etiket sığmıyorsa `.box__label--compact` ile yalnızca
+   sıra numarası kalır, tam etiket title/aria-label ve listelerde durur.
+   ========================================================================== */
+
+.box__label {
+  left: 0;
+  top: 0;
+  transform: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: none;
+  z-index: 2;
+  white-space: nowrap;
+  font-size: 0.66rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.box__label__num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+.box__label__full {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.box__label--compact {
+  padding: 2px 5px;
+  gap: 0;
+}
+
+.box__label--compact .box__label__full {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .box__label {
+    font-size: 0.6rem;
+    padding: 2px 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box__label {
+    transition: none;
+  }
+}
+
+@media print {
+  .box__label--compact .box__label__full {
+    display: inline;
   }
 }
 
