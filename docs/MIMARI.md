@@ -11,7 +11,7 @@
 
 ## Yük altında çalışma
 
-`INFERENCE_SLOTS` varsayılan olarak 2 eşzamanlı analize izin verir. `AnalysisService` görseli açmadan önce izin alır. EXIF yönünü düzeltme, önizleme, ORB, AKAZE, model çıkarımı ve sonuç hazırlama bu sınırın içindedir. İstisna oluştuğunda da izin geri verilir. Sınır istek gövdesini okuma aşamasını kapsamaz ve ayrı sunucu süreçleri arasında paylaşılmaz. Bu nedenle toplam bellek tüketimi için mutlak bir üst sınır sağlamaz.
+`INFERENCE_SLOTS` varsayılan olarak 2 eşzamanlı analize izin verir. `AnalysisService` görseli açmadan önce izin alır. EXIF yönünü düzeltme, önizleme, ORB, model çıkarımı ve sonuç hazırlama bu sınırın içindedir. İstisna oluştuğunda da izin geri verilir. Sınır istek gövdesini okuma aşamasını kapsamaz ve ayrı sunucu süreçleri arasında paylaşılmaz. Bu nedenle toplam bellek tüketimi için mutlak bir üst sınır sağlamaz.
 
 ## Tarayıcı akışı
 
@@ -27,7 +27,7 @@
 | --- | --- |
 | `image`, `preview`, `note` | Özgün dosya bilgileri, yönü düzeltilmiş JPEG veri adresi ve varsa GIF açıklaması |
 | `metadata`, `ai_metadata` | Kaynak alanlar ve üretim aracı izleri. İçeriği düz metin olarak gösterin. |
-| `forgery`, `copy_move`, `akaze` | Özellik eşleşmeleri ve olası kopyalama bulguları |
+| `forgery`, `copy_move` | Özellik eşleşmeleri ve olası kopyalama bulguları |
 | `people`, `faces` | Kişi kutuları, yüz kutuları, kişi eşleşmeleri ve tahmini yaş aralıkları |
 | `ai_forensics`, `ai_forgery` | Aynı model sonucunun güncel ve geriye uyumlu adları. Tek bulgu olarak gösterin. |
 | `modules` | Her analizin durumu ve açıklaması |
@@ -41,7 +41,7 @@ Model skoru tek başına görselin gerçeklik olasılığını vermez. Bir modü
 Özgün dosyanın genişlik ve yüksekliği EXIF yönü uygulandıktan sonra yer değiştirebilir. Çizimde `image` boyutlarını kullanmayın.
 
 - `faces.faces[].bbox` sol üst köşe ile genişlik ve yükseklik içerir. `people.boxes[]` karşılıklı iki köşe içerir. Her ikisi de yönü düzeltilmiş önizleme uzayındadır.
-- `copy_move.regions[]` ve `akaze.regions[]` için iki köşeyi üst düzey `analysis_size.width` ve `analysis_size.height` üzerinden ölçekleyin.
+- `copy_move.regions[]` için iki köşeyi üst düzey `analysis_size.width` ve `analysis_size.height` üzerinden ölçekleyin.
 - Görsel 600 × 1200 pikselden 300 × 600 piksele küçültülürse her koordinatı ikiye bölün. Görsel kutuya ortalandığında boş kenar paylarını da çizim başlangıcına ekleyin.
 
 ## Hata sözleşmesi

@@ -15,7 +15,6 @@ UNAVAILABLE = 'unavailable'
 #: Modül kimlikleri (frontend sözleşmesi).
 FORGERY = 'forgery'
 AI_FORGERY = 'ai_forgery'
-AKAZE = 'akaze'
 COPY_MOVE = 'copy_move'
 METADATA = 'metadata'
 PEOPLE = 'people'
@@ -65,7 +64,6 @@ class ModuleReportBuilder:
         *,
         forgery: dict,
         copy_move: dict,
-        akaze: dict,
         ai_forensics: dict,
         ai_metadata: dict,
         people: dict,
@@ -83,12 +81,6 @@ class ModuleReportBuilder:
                 name='Yapay zekâ ile sahtecilik analizi (iki algoritma)',
                 status=_status_for(ai_forensics, ('ok',)),
                 message=_evidence_text(ai_forensics.get('evidence')),
-            ),
-            ModuleReport(
-                id=AKAZE,
-                name='AKAZE kopya-bölge analizi',
-                status=READY if akaze.get('status') != 'error' else UNAVAILABLE,
-                message='' if akaze.get('status') != 'error' else akaze.get('message', ''),
             ),
             ModuleReport(
                 id=COPY_MOVE,

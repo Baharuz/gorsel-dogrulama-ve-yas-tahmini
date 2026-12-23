@@ -109,7 +109,6 @@ class AnalysisService:
             modules = self._reporter.build(
                 forgery=forgery,
                 copy_move=result['copy_move'],
-                akaze=result['akaze'],
                 ai_forensics=result['ai_forensics'],
                 ai_metadata=ai_metadata,
                 people=result['people'],
@@ -137,11 +136,6 @@ class AnalysisService:
         width, height = preview.size
         try:
             result: dict[str, Any] = {
-                'akaze': self._isolator.run(
-                    'AKAZE kopya-bölge analizi',
-                    lambda: self._detectors.akaze(preview),
-                    self._fallbacks.akaze,
-                ),
                 'copy_move': self._isolator.run(
                     'ORB kopya-bölge analizi',
                     lambda: self._detectors.copy_move(preview),
@@ -192,7 +186,6 @@ class AnalysisService:
             'preview': result['preview_uri'],
             'forgery': forgery,
             'copy_move': result['copy_move'],
-            'akaze': result['akaze'],
             'analysis_size': result['analysis_size'],
             'ai_forensics': result['ai_forensics'],
             # `dev` dalındaki alias sözleşmesi: aynı nesne iki anahtarda.

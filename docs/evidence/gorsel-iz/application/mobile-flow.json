@@ -5,6 +5,7 @@
     "preview": true,
     "loading": true,
     "copy": true,
+    "detailCount": true,
     "modelRows": true,
     "resultFits": true,
     "tab1": true,
@@ -24,8 +25,8 @@
     "noErrors": true
   },
   "diagnostics": {
-    "firstResponseMs": 1517,
-    "responseBytes": 327978,
+    "firstResponseMs": 3447,
+    "responseBytes": 327659,
     "firstRows": 10,
     "us3": {
       "Detectra": {
@@ -45,7 +46,7 @@
       }
     },
     "resetRows": 0,
-    "secondResponseMs": 2390,
+    "secondResponseMs": 3117,
     "secondRows": 10,
     "validation": "selection"
   },

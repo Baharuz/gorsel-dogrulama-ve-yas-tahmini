@@ -34,7 +34,7 @@
     // Sunucudaki modüllerin (app/analysis.py -> modules) istemci karşılıkları.
     modules: Object.freeze([
       Object.freeze({ id: 'file', title: 'Dosya ve önizleme', engine: 'Pillow' }),
-      Object.freeze({ id: 'forgery', title: 'Özellik tabanlı sahtecilik', engine: 'ORB + AKAZE' }),
+      Object.freeze({ id: 'forgery', title: 'Özellik tabanlı sahtecilik', engine: 'ORB' }),
       Object.freeze({ id: 'ai', title: 'Yapay zekâ sahtecilik modelleri', engine: 'Detectra / CIFAKE' }),
       Object.freeze({ id: 'people', title: 'Kişi sayımı', engine: 'PersonDetector' }),
       Object.freeze({ id: 'faces', title: 'Yüz ve yaş tahmini', engine: 'InsightFace + FairFace' }),
@@ -555,11 +555,6 @@
       var copyMove = data.copyMove;
       if (copyMove && copyMove.status === 'suspected') {
         reasons.push('ORB kopya analizi şüpheli bölge bildirdi.');
-      }
-
-      var akaze = data.akaze;
-      if (akaze && akaze.status === 'suspected') {
-        reasons.push('AKAZE kopya analizi şüpheli bölge bildirdi.');
       }
 
       var aiMetadata = data.aiMetadata;

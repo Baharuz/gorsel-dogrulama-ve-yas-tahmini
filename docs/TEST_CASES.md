@@ -37,7 +37,11 @@ Otomatik testler: `tests/test_person_detector.py`. Standart testlerde model çı
 - JavaScript sözdizimi ve DOM taklidi ile sonuç gösterimi kontrolü geçti; görsel tarayıcı kabul testi ayrıca yapılabilir.
 - Önceden var olan AI sahtecilik testlerinde scikit-learn eğitim/çalıştırma sürüm uyuşmazlığı uyarısı sürüyor; kişi tespiti testleri bu modelleri kullanmaz.
 
-## ORB ve AKAZE fotoğraf doğrulaması — 6 Aralık 2026
+## US2 güncel kabul testi
+
+`tests/test_copy_move_photos.py` ORB ile özgün meyve ve satranç örneklerinde `no_evidence`, kopyalı meyvede `suspected` ve iki bölge bekler. API testi yalnız ORB kopya analizi döndüğünü de denetler.
+
+## Arşiv — ORB ve AKAZE fotoğraf doğrulaması — 6 Aralık 2026
 
 `tests/test_copy_move_photos.py` içindeki dört test güncel ana dal ile
 birleştirilmiş kod üzerinde geçti. API testi model analizlerini stub ile

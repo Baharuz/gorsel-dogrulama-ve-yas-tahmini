@@ -58,7 +58,6 @@ def default_detectors() -> Detectors:
     return Detectors(
         metadata=lambda image: inspect_metadata(image),
         forgery=lambda image: analyze_copy_move(image),
-        akaze=lambda image: inspect_copy_move(image, 'AKAZE'),
         copy_move=lambda image: inspect_copy_move(image, 'ORB'),
         ai_forensics=lambda data: analyze_ai_forgery(data),
         people=lambda image: analyze_people(image),

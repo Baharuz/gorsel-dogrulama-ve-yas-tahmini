@@ -1,30 +1,30 @@
 {
   "desktop-light.png": {
     "pixels": 1440000,
-    "changed_pixels": 259161,
-    "changed_percent": 17.997,
-    "max_channel_delta_above_16_percent": 8.73,
-    "mean_absolute_channel_delta_0_255": 5.504
+    "changed_pixels": 425339,
+    "changed_percent": 29.537,
+    "max_channel_delta_above_16_percent": 15.15,
+    "mean_absolute_channel_delta_0_255": 8.516
   },
   "desktop-dark.png": {
     "pixels": 1440000,
-    "changed_pixels": 244434,
-    "changed_percent": 16.975,
-    "max_channel_delta_above_16_percent": 6.969,
-    "mean_absolute_channel_delta_0_255": 5.698
+    "changed_pixels": 400170,
+    "changed_percent": 27.79,
+    "max_channel_delta_above_16_percent": 9.5,
+    "mean_absolute_channel_delta_0_255": 8.398
   },
   "mobile-light.png": {
     "pixels": 329160,
-    "changed_pixels": 48819,
-    "changed_percent": 14.831,
-    "max_channel_delta_above_16_percent": 10.645,
-    "mean_absolute_channel_delta_0_255": 8.518
+    "changed_pixels": 48523,
+    "changed_percent": 14.741,
+    "max_channel_delta_above_16_percent": 10.584,
+    "mean_absolute_channel_delta_0_255": 8.45
   },
   "mobile-dark.png": {
     "pixels": 329160,
-    "changed_pixels": 49556,
-    "changed_percent": 15.055,
-    "max_channel_delta_above_16_percent": 12.199,
-    "mean_absolute_channel_delta_0_255": 9.02
+    "changed_pixels": 49266,
+    "changed_percent": 14.967,
+    "max_channel_delta_above_16_percent": 12.138,
+    "mean_absolute_channel_delta_0_255": 8.956
   }
 }

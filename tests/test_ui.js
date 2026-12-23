@@ -77,7 +77,6 @@ function responseData() {
     forgery: {status: 'suspicious', keypoints: 30, candidate_matches: 12,
       consistent_matches: 10, regions: [[0, 0, 10, 10]], visualization: 'data:image/jpeg;base64,orb'},
     copy_move: {status: 'suspected', inlier_count: 10, regions: [[10, 10, 20, 20]]},
-    akaze: {status: 'no_evidence', regions: []},
     analysis_size: {width: 100, height: 100},
     metadata: {Software: 'ComfyUI'},
     ai_metadata: {matches: ['ComfyUI'], inspected_fields: 1,
@@ -115,7 +114,6 @@ test('unavailable analysis clears stale visualizations and still renders availab
   data.forgery = {status: 'insufficient_features', keypoints: 0, candidate_matches: 0,
     consistent_matches: 0, regions: []};
   data.copy_move = {status: 'inconclusive', regions: []};
-  data.akaze = {status: 'inconclusive', regions: []};
   data.metadata = {};
   data.ai_metadata = {matches: [], evidence: [], inspected_fields: 0};
   await submit(data);
@@ -156,10 +154,9 @@ test('disagreeing AI models and natural-copy results remain distinguishable', as
   data.ai_forensics.result.consensus = false;
   data.faces = {status: 'ok', count: 0, message: 'Yüz bulunamadı.'};
   data.copy_move = {status: 'no_evidence', regions: []};
-  data.akaze = {status: 'suspected', inlier_count: 12, regions: [[0, 0, 10, 10]]};
   await submit(data);
   assert.match(element('forensics-consensus').textContent, /farklı yönde/);
-  assert.match(element('copy-result').textContent, /AKAZE: kopyalanmış bölge şüphesi/);
+  assert.match(element('copy-result').textContent, /ORB: kopyalanmış bölge işareti bulunmadı/);
   assert.equal(element('faces-note').textContent, 'Yüz bulunamadı.');
 });
 

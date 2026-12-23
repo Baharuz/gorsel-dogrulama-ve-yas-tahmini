@@ -379,7 +379,7 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Bölge toplama (kopyala-taşı, ORB, AKAZE)
+   * Bölge toplama (kopyala-taşı, ORB)
    * ------------------------------------------------------------------ */
   function regionRects(report) {
     var items = [];
@@ -412,12 +412,6 @@
       });
     }
 
-    var akaze = report.akaze;
-    if (akaze && akaze.status === 'suspected') {
-      Utils.arr(akaze.regions).forEach(function (region) {
-        pushRegion(region, 'orb', 'AKAZE kopya');
-      });
-    }
 
     return items;
   }
@@ -503,7 +497,7 @@
       ['Görsel', [Utils.trim(Utils.text(image.format)) || 'Bilinmiyor', sizeText,
         Utils.formatBytes(image.bytes)].filter(Boolean).join(' · ')],
       ['Özellik tabanlı sahtecilik', forgeryStatusText(report.forgery)],
-      ['Kopyala-taşı (AKAZE)', copyStatusText(report.akaze)],
+      ['Kopyala-taşı (ORB)', copyStatusText(report.copyMove)],
       ['Metadata işaretleri', metadataSummaryText(report.metadata)]
     ];
 
@@ -602,7 +596,7 @@
 
   function renderCopyLegacy(report) {
     Dom.text(byId('copy-result'),
-      'ORB: ' + copyStatusText(report.copyMove) + ' · AKAZE: ' + copyStatusText(report.akaze));
+      'ORB: ' + copyStatusText(report.copyMove));
 
     var canvas = byId('copy-canvas');
     if (!canvas) return;
@@ -713,7 +707,7 @@
       Utils.arr(report.ai && report.ai.evidence).forEach(function (item) {
         Dom.append(findingsEl, Dom.el('li', { text: Utils.text(item) }));
       });
-      [report.copyMove && report.copyMove.message, report.akaze && report.akaze.message]
+      [report.copyMove && report.copyMove.message]
         .filter(Boolean)
         .forEach(function (message) {
           Dom.append(findingsEl, Dom.el('li', { text: Utils.text(message) }));
@@ -860,7 +854,7 @@
     Dom.append(metrics,
       metric('Kişi', 'groups',
         report.people && report.people.status === 'ok' ? String(Utils.num(report.people.count, 0)) : '—',
-        report.people ? Utils.trim(Utils.text(report.people.note)) : 'analiz yok'),
+        report.people && report.people.status === 'ok' ? 'tespit edilen' : 'analiz yok'),
       metric('Yüz', 'face',
         faces && faces.status === 'ok' ? String(Utils.num(faces.count, faceItems.length)) : '—',
         faces && faces.status !== 'ok' ? 'analiz yok' : ''),
@@ -869,10 +863,10 @@
         ages.length ? ages.length + ' yüzden tahmin' : ''),
       metric('AI modeli', 'smart_toy',
         aiProbability(report.ai) === null ? '—' : Utils.formatPercent(aiProbability(report.ai)),
-        report.ai && report.ai.status === 'ok' ? 'yapay üretim olasılığı' : 'kullanılamıyor'),
+        report.ai && report.ai.status === 'ok' ? 'model skoru' : 'kullanılamıyor'),
       metric('Kopya bölge', 'content_copy',
         String(regionRects(report).length),
-        'ORB + AKAZE kutuları'),
+        'ORB kutuları'),
       metric('Metadata izi', 'policy',
         report.aiMetadata ? String(Utils.arr(report.aiMetadata.matches).length) : '—',
         'üretim aracı eşleşmesi'));
@@ -882,7 +876,6 @@
     Dom.append(host, kvTable([
       kvRow('Özellik tabanlı sahtecilik', forgeryStatusText(report.forgery), report.forgery && report.forgery.note),
       kvRow('Kopyala-taşı (ORB)', copyStatusText(report.copyMove)),
-      kvRow('Kopyala-taşı (AKAZE)', copyStatusText(report.akaze)),
       kvRow('AI modelleri', aiStatusText(report.ai)),
       kvRow('Metadata', report.aiMetadata
         ? (Utils.arr(report.aiMetadata.matches).length
@@ -1130,16 +1123,11 @@
     Dom.append(host, kvTable([
       kvRow('ORB yöntemi', copyStatusText(report.copyMove)),
       kvRow('ORB tutarlı eşleşme', String(Utils.num(report.copyMove && report.copyMove.inlier_count, 0))),
-      kvRow('AKAZE yöntemi', copyStatusText(report.akaze)),
-      kvRow('AKAZE tutarlı eşleşme', String(Utils.num(report.akaze && report.akaze.inlier_count, 0))),
       kvRow('Toplam kutu', String(regionRects(report).length))
     ]));
 
     if (report.copyMove && report.copyMove.message) {
       Dom.append(host, callout(Utils.text(report.copyMove.message)));
-    }
-    if (report.akaze && report.akaze.message) {
-      Dom.append(host, callout(Utils.text(report.akaze.message)));
     }
   }
 
@@ -1163,7 +1151,7 @@
       noteEl.textContent = value;
       noteEl.hidden = !value;
     }
-    return rows.length;
+    return group && !group.hidden ? 1 : 0;
   }
 
   function renderDetails(report) {
@@ -1185,11 +1173,8 @@
       kvRow('ORB durumu', copyStatusText(report.copyMove)),
       kvRow('ORB eşleşme', String(Utils.num(report.copyMove && report.copyMove.inlier_count, 0))),
       kvRow('ORB bölge', String(Utils.arr(report.copyMove && report.copyMove.regions).length)),
-      kvRow('AKAZE durumu', copyStatusText(report.akaze)),
-      kvRow('AKAZE eşleşme', String(Utils.num(report.akaze && report.akaze.inlier_count, 0))),
-      kvRow('AKAZE bölge', String(Utils.arr(report.akaze && report.akaze.regions).length)),
       kvRow('Çizilen kutu', String(regionRects(report).length), 'önizleme katmanında ölçeklenir')
-    ], Utils.firstOf(report.copyMove && report.copyMove.message, report.akaze && report.akaze.message));
+    ], report.copyMove && report.copyMove.message);
 
     var modelRows = [
       kvRow('Yöntem', Utils.trim(Utils.text(ai && ai.method)) || '—'),

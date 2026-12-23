@@ -12,7 +12,7 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Format, çözünürlük, dosya boyutu ve kare sayısı.
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
-- ORB ve AKAZE ile aynı görüntüde kopyalanmış olabilecek bölge çiftlerinin karşılaştırılması.
+- ORB ile aynı görüntüde kopyalanmış olabilecek bölge çiftlerinin karşılaştırılması.
 
 Uygulama yüklenen görselleri kalıcı olarak saklamaz. Metadata işaretlerinin bulunmaması görüntünün gerçekliğini kanıtlamaz. Bu sürüm C2PA imza doğrulaması yapmaz. Kişi sayımı için YOLOv8n, yüz tespiti için YuNet ve yaş aralığı tahmini için FairFace kullanılır.
 
@@ -95,7 +95,7 @@ Yerel API'yi örnek bir test görseliyle denemek için sunucuyu çalıştırdık
 
 ```powershell
 curl.exe -s -F "image=@tests/fixtures/fruits_copied.jpg" http://127.0.0.1:5000/api/analyze |
-    ConvertFrom-Json | Select-Object image, analysis_size, copy_move, akaze
+    ConvertFrom-Json | Select-Object image, analysis_size, copy_move
 ```
 
 [Mimari ve API sözleşmesi](docs/MIMARI.md) yanıt alanlarını, koordinat dönüşümlerini ve kısmi hata davranışını açıklar.

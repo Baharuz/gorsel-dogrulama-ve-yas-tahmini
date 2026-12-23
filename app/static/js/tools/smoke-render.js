@@ -168,7 +168,6 @@ const fixture = {
     visualization: 'data:image/png;base64,BBBB'
   },
   copy_move: { status: 'suspected', inlier_count: 12, regions: [[100, 50, 160, 110]] },
-  akaze: { status: 'no_evidence', inlier_count: 0, regions: [] },
   ai_forensics: {
     status: 'ok',
     method: 'Detectra v3 (ONNX)',
@@ -376,7 +375,7 @@ NS.App.analyze().then(() => {
   check('karşılaştırma 1. algoritma gerçek adı görünür', aiText.indexOf('HistGradientBoosting') !== -1);
   check('karşılaştırma 2. algoritma gerçek adı görünür', aiText.indexOf('Random Forest') !== -1);
   check('doğrulanmamış girdi deneysel skor diye işaretlenir', aiText.indexOf('Deneysel skor') !== -1);
-  check('deneysel skor ham değer olarak verilir', aiText.indexOf('0.710 ham skor') !== -1, aiText.slice(0, 0));
+  check('deneysel skor ham değer olarak verilir', aiText.indexOf('0,7100 ham skor') !== -1, aiText.slice(0, 0));
   check('karşılaştırmada yapay birleşik skor üretilmez', aiText.indexOf('Birleşik skor') === -1);
   check('ikinci hat skorları ana skora karışmaz', aiText.indexOf('52.6%') === -1 && aiText.indexOf('52.0%') === -1);
 

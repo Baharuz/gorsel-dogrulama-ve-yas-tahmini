@@ -116,13 +116,11 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         result = response.json
         size = result['analysis_size']
-        for key in ('copy_move', 'akaze'):
-            with self.subTest(key=key):
-                self.assertEqual(result[key]['status'], 'suspected')
-                self.assertEqual(len(result[key]['regions']), 2)
-                for x1, y1, x2, y2 in result[key]['regions']:
-                    self.assertTrue(0 <= x1 < x2 <= size['width'])
-                    self.assertTrue(0 <= y1 < y2 <= size['height'])
+        self.assertEqual(result['copy_move']['status'], 'suspected')
+        self.assertEqual(len(result['copy_move']['regions']), 2)
+        for x1, y1, x2, y2 in result['copy_move']['regions']:
+            self.assertTrue(0 <= x1 < x2 <= size['width'])
+            self.assertTrue(0 <= y1 < y2 <= size['height'])
 
     def test_dev_alias_preserves_full_model_output(self):
         self.ai.return_value = {'status': 'ok', 'result': {'consensus': False},

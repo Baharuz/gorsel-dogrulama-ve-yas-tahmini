@@ -250,7 +250,6 @@
         aiComparison: Utils.isObject(ai) && Utils.isObject(ai.comparison) ? ai.comparison : null,
         forgery: Utils.isObject(data.forgery) ? data.forgery : null,
         copyMove: Utils.isObject(data.copy_move) ? data.copy_move : null,
-        akaze: Utils.isObject(data.akaze) ? data.akaze : null,
         metadata: Utils.isObject(data.metadata) ? data.metadata : {},
         aiMetadata: Utils.isObject(data.ai_metadata) ? data.ai_metadata : null,
         modules: Utils.arr(data.modules),

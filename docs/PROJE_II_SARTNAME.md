@@ -13,7 +13,7 @@ Proje ekibi yerel Flask uygulamasını, çalıştırma yönergelerini, kullanıl
 | İster | Deneme | Kabul koşulu |
 | --- | --- | --- |
 | US1 | JPEG, PNG, GIF, bozuk dosya ve sınırı aşan görsel yükle | İçeriği geçerli dosyalar açılır. 10 MiB veya 20 milyon piksel sınırını aşan dosyalar reddedilir. |
-| US2 | Özgün ve kopyalanmış meyve görsellerini karşılaştır | ORB ve AKAZE ayrı sonuç verir. Şüpheli bölgeler görüntünün sınırları içinde çizilir. |
+| US2 | Özgün ve kopyalanmış meyve görsellerini karşılaştır | ORB kopyalanmış bölge çiftini işaretler. Şüpheli bölgeler görüntünün sınırları içinde çizilir. |
 | US3 | Modeller kurulu iken durağan bir JPEG incele | En az iki farklı algoritmanın sonuçları, yöntemleri ve sınırlamaları ayırt edilebilir. Desteklenmeyen girdide güvenilirlik iddiası bulunmaz. |
 | US4 | AI araç adı içeren EXIF ile etiketsiz dosyayı karşılaştır | Eşleşme ve kaynak alan gösterilir. Etiket yokluğu özgünlük kanıtı sayılmaz. |
 | US5 | Kişili ve kişisiz örnekleri incele | Kişi sayısı ve kutular gösterilir. Algılayıcı başarısız olursa kullanıcıya bilgi verilir. |

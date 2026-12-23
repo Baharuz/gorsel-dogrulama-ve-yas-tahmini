@@ -9,7 +9,7 @@
   ],
   "documentSize": [
     1440,
-    1150
+    1126
   ],
   "mdReady": true,
   "components": {
@@ -41,23 +41,23 @@
       "x": 130,
       "y": 65,
       "width": 1180,
-      "height": 969.59375
+      "height": 945.59375
     },
     ".hero": {
       "x": 130,
       "y": 65,
       "width": 1180,
-      "height": 256.765625
+      "height": 232.765625
     },
     "#stepper": {
       "x": 948.671875,
-      "y": 259.765625,
+      "y": 235.765625,
       "width": 361.328125,
       "height": 38
     },
     "#dropzone": {
       "x": 155,
-      "y": 387.953125,
+      "y": 363.953125,
       "width": 475.453125,
       "height": 240
     },
@@ -79,23 +79,23 @@
       "x": 0,
       "y": 0,
       "width": 0,
-      "height": 60.875
+      "height": 36.875
     },
     ".hero": {
       "x": 0,
       "y": 0,
       "width": 0,
-      "height": 0
+      "height": -24
     },
     "#stepper": {
       "x": 0,
-      "y": 0,
+      "y": -24,
       "width": 0,
       "height": 0
     },
     "#dropzone": {
       "x": 0,
-      "y": 0,
+      "y": -24,
       "width": 0,
       "height": 0
     },

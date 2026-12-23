@@ -69,7 +69,6 @@ class Detectors:
 
     metadata: MetadataAnalyzer
     forgery: CopyMoveAnalyzer
-    akaze: CopyMoveAnalyzer
     copy_move: CopyMoveAnalyzer
     ai_forensics: AiForensicsAnalyzer
     people: PersonAnalyzer

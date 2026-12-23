@@ -46,9 +46,6 @@ class Fallbacks:
             'note': '',
         }
 
-    def akaze(self, message: str) -> dict:
-        return self.copy_move(message)
-
     def ai_forensics(self, message: str) -> dict:
         return {
             'status': 'error',

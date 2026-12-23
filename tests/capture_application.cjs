@@ -98,9 +98,12 @@ async function exercise({page, errors}, name) {
     diagnostics.firstResponseMs = Date.now() - started;
     diagnostics.responseBytes = (await response.body()).length;
     check('copy', response.status() === 200 && data.copy_move?.status === 'suspected'
-      && data.akaze?.status === 'suspected');
+      && !Object.hasOwn(data, 'akaze'));
     await page.waitForSelector('#state-result');
     await shot('result');
+    const groupCount = await page.locator('#analysis-details .details__group:visible').count();
+    check('detailCount', groupCount > 0 &&
+      await page.innerText('#details-summary') === groupCount + ' grup');
     diagnostics.firstRows = await rows.count();
     check('modelRows', diagnostics.firstRows > 0 && await rows.first().isVisible());
     check('resultFits', await fits());
