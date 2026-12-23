@@ -13,7 +13,7 @@ from typing import Any
 import joblib
 import onnxruntime as ort
 import numpy as np
-from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageFilter, ImageOps
 from scipy import fftpack, stats
 
 DEFAULT_MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
@@ -227,7 +227,7 @@ def analyze_ai_forgery(
     if detectra_path.exists():
         try:
             return _analyze_detectra(data, detectra_path)
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
+        except (OSError, ValueError) as exc:
             return {"status": "error", "method": "Detectra v3", "result": None,
                     "evidence": [f"Görsel çözümlenemedi: {exc}"], "limitations": LIMITATIONS_NOTE}
     spectral_path = base_dir / SPECTRAL_MODEL_FILENAME
@@ -266,7 +266,7 @@ def analyze_ai_forgery(
                 "limitations": LIMITATIONS_NOTE,
             }
         rgb_image = _prepare_first_frame(data)
-    except (UnidentifiedImageError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         return {
             "status": "error",
             "method": method_desc,

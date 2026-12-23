@@ -115,10 +115,10 @@ def tune_threshold(y_val: np.ndarray, probs_val: np.ndarray) -> float:
     return best_t
 
 
-def evaluate_model(model, X_test: np.ndarray, y_test: np.ndarray, threshold: float) -> dict:
+def evaluate_model(model, x_test: np.ndarray, y_test: np.ndarray, threshold: float) -> dict:
     """Aynı test kümesi üzerinde tüm başarı metriklerini ve çıkarım süresini ölçer."""
     t0 = time.perf_counter()
-    probs = model.predict_proba(X_test)[:, 1]
+    probs = model.predict_proba(x_test)[:, 1]
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     preds = (probs >= threshold).astype(int)
     tn, fp, fn, tp = confusion_matrix(y_test, preds).ravel()
@@ -148,7 +148,7 @@ def main() -> None:
     paths, labels = collect_image_paths(args.data_dir, args.max_per_class, args.seed)
     print(f"Toplam seçilen görsel: {len(paths)} (Sınıf başına {len(paths) // 2})")
 
-    X_spec, X_spat, valid_idx = build_feature_matrices(paths)
+    x_spec, x_spat, valid_idx = build_feature_matrices(paths)
     y = np.asarray([labels[i] for i in valid_idx], dtype=int)
 
     # Sabit %70 Eğitim, %15 Validasyon, %15 Test ayrımı (iki algoritma için birebir aynı indeksler)
@@ -168,10 +168,10 @@ def main() -> None:
     clf_spec = HistGradientBoostingClassifier(
         max_iter=300, learning_rate=0.06, max_leaf_nodes=31, random_state=args.seed
     )
-    clf_spec.fit(X_spec[idx_train], y_train)
+    clf_spec.fit(x_spec[idx_train], y_train)
     spec_train_sec = round(time.perf_counter() - t0, 2)
-    spec_thresh = tune_threshold(y_val, clf_spec.predict_proba(X_spec[idx_val])[:, 1])
-    spec_metrics = evaluate_model(clf_spec, X_spec[idx_test], y_test, spec_thresh)
+    spec_thresh = tune_threshold(y_val, clf_spec.predict_proba(x_spec[idx_val])[:, 1])
+    spec_metrics = evaluate_model(clf_spec, x_spec[idx_test], y_test, spec_thresh)
     spec_metrics["train_seconds"] = spec_train_sec
 
     # --- Algoritma 2: Uzamsal Gürültü Artığı + Random Forest ---
@@ -180,10 +180,10 @@ def main() -> None:
     clf_spat = RandomForestClassifier(
         n_estimators=300, max_depth=18, min_samples_leaf=2, n_jobs=-1, random_state=args.seed
     )
-    clf_spat.fit(X_spat[idx_train], y_train)
+    clf_spat.fit(x_spat[idx_train], y_train)
     spat_train_sec = round(time.perf_counter() - t0, 2)
-    spat_thresh = tune_threshold(y_val, clf_spat.predict_proba(X_spat[idx_val])[:, 1])
-    spat_metrics = evaluate_model(clf_spat, X_spat[idx_test], y_test, spat_thresh)
+    spat_thresh = tune_threshold(y_val, clf_spat.predict_proba(x_spat[idx_val])[:, 1])
+    spat_metrics = evaluate_model(clf_spat, x_spat[idx_test], y_test, spat_thresh)
     spat_metrics["train_seconds"] = spat_train_sec
 
     # Modelleri ve değerlendirme özetini kaydet

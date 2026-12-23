@@ -21,6 +21,12 @@ def create_app(test_config=None):
 
     @app.post('/api/analyze')
     def analyze():
+        # The analysis endpoint is stateless, but cross-site browser requests
+        # could still start expensive model inference on the local server.
+        origin = request.headers.get('Origin')
+        cross_origin = origin is not None and origin != request.host_url.rstrip('/')
+        if cross_origin or request.headers.get('Sec-Fetch-Site') == 'cross-site':
+            return jsonify(error='Başka bir siteden görsel analizi başlatılamaz.'), 403
         upload = request.files.get('image')
         if upload is None or not upload.filename:
             return jsonify(error='Lütfen bir görsel seçin.'), 400

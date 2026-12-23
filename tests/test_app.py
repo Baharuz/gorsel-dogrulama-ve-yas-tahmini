@@ -86,6 +86,17 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/analyze').status_code, 400)
         self.assertEqual(self.upload(io.BytesIO(b'')).status_code, 400)
 
+    def test_cross_site_requests_are_rejected_before_analysis(self):
+        for headers in ({'Origin': 'https://unrelated.example'},
+                        {'Sec-Fetch-Site': 'cross-site'}, {'Origin': 'null'}):
+            with self.subTest(headers=headers):
+                response = self.client.post('/api/analyze', headers=headers,
+                                            data={'image': (picture(), 'image.png')})
+                self.assertEqual(response.status_code, 403)
+        response = self.client.post('/api/analyze', headers={'Origin': 'http://localhost'},
+                                    data={'image': (picture(), 'image.png')})
+        self.assertEqual(response.status_code, 200)
+
     def test_unsupported_image(self):
         self.assertEqual(self.upload(picture('BMP')).status_code, 400)
 

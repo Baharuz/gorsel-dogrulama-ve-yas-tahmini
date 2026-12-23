@@ -4,6 +4,29 @@ import cv2
 import numpy as np
 
 
+def _find_candidates(matches, points, minimum_distance, maximum_match_distance):
+    candidates = []
+    for group in matches:
+        for match in group:
+            a = np.array(points[match.queryIdx].pt)
+            b = np.array(points[match.trainIdx].pt)
+            if np.linalg.norm(a - b) > minimum_distance and match.distance <= maximum_match_distance:
+                candidates.append((a, b, match.distance))
+                break
+    return candidates
+
+
+def _group_by_offset(candidates):
+    bins = {}
+    for a, b, distance in candidates:
+        offset = b - a
+        if offset[0] < 0 or (offset[0] == 0 and offset[1] < 0):
+            a, b, offset = b, a, -offset
+        key = tuple(np.round(offset / 12).astype(int))
+        bins.setdefault(key, []).append((a, b, distance))
+    return bins
+
+
 def inspect_copy_move(image, method='ORB'):
     if method not in {'ORB', 'AKAZE'}:
         raise ValueError('Unsupported feature detector')
@@ -17,27 +40,15 @@ def inspect_copy_move(image, method='ORB'):
     if descriptors is None or len(points) < 12:
         return result
     matches = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(descriptors, descriptors, k=8)
-    candidates = []
-    diagonal = np.hypot(*gray.shape)
-    for group in matches:
-        for match in group:
-            a = np.array(points[match.queryIdx].pt)
-            b = np.array(points[match.trainIdx].pt)
-            if np.linalg.norm(a - b) > max(35, diagonal * .08) and match.distance <= (34 if method == 'ORB' else 60):
-                candidates.append((a, b, match.distance))
-                break
+    minimum_distance = max(35, np.hypot(*gray.shape) * .08)
+    maximum_match_distance = 34 if method == 'ORB' else 60
+    candidates = _find_candidates(matches, points, minimum_distance, maximum_match_distance)
     result['match_count'] = len(candidates)
     if len(candidates) < 8:
         result['status'] = 'no_evidence'
         return result
     # A copied patch produces many matches with approximately the same offset.
-    bins = {}
-    for a, b, distance in candidates:
-        offset = b - a
-        if offset[0] < 0 or (offset[0] == 0 and offset[1] < 0):
-            a, b, offset = b, a, -offset
-        key = tuple(np.round(offset / 12).astype(int))
-        bins.setdefault(key, []).append((a, b, distance))
+    bins = _group_by_offset(candidates)
     best = max(bins.values(), key=len)
     if len(best) < 8:
         result['status'] = 'no_evidence'

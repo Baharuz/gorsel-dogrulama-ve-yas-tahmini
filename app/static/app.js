@@ -65,6 +65,19 @@ function renderForensics(analysis) {
     + ' Ortalama AI model skoru: %' + (result.ensemble_ai_probability * 100).toFixed(1);
 }
 
+function faceTitle(face) {
+  if (face.person_match_status === 'matched' && Number.isInteger(face.person_id)) {
+    return `Kişi ${face.person_id} · Yüz ${face.id}`;
+  }
+  if (face.person_match_status === 'ambiguous') {
+    return `Yüz ${face.id} · Kişi eşleşmesi belirsiz`;
+  }
+  if (face.person_match_status === 'unmatched') {
+    return `Yüz ${face.id} · Kişi eşleşmedi`;
+  }
+  return `Yüz ${face.id}`;
+}
+
 function renderFaces(faces) {
   byId('faces-list').replaceChildren();
 
@@ -91,19 +104,7 @@ function renderFaces(faces) {
 
     const title = document.createElement('strong');
 
-    if (
-      face.person_match_status === 'matched' &&
-      Number.isInteger(face.person_id)
-    ) {
-      title.textContent =
-        `Kişi ${face.person_id} · Yüz ${face.id}`;
-    } else if (face.person_match_status === 'ambiguous') {
-      title.textContent = `Yüz ${face.id} · Kişi eşleşmesi belirsiz`;
-    } else if (face.person_match_status === 'unmatched') {
-      title.textContent = `Yüz ${face.id} · Kişi eşleşmedi`;
-    } else {
-      title.textContent = `Yüz ${face.id}`;
-    }
+    title.textContent = faceTitle(face);
 
     const age = document.createElement('p');
     age.textContent = face.age
@@ -127,10 +128,15 @@ function renderFaces(faces) {
 }
 
 function renderCopyMove(data) {
-  const describe = (name, result) => result.status === 'suspected'
-    ? `${name}: kopyalanmış bölge şüphesi (${result.inlier_count} tutarlı eşleşme).`
-    : result.status === 'no_evidence' ? `${name}: yeterli kopya bulgusu yok.`
-    : `${name}: analiz için yeterli özellik yok.`;
+  const describe = (name, result) => {
+    if (result.status === 'suspected') {
+      return `${name}: kopyalanmış bölge şüphesi (${result.inlier_count} tutarlı eşleşme).`;
+    }
+    if (result.status === 'no_evidence') {
+      return `${name}: yeterli kopya bulgusu yok.`;
+    }
+    return `${name}: analiz için yeterli özellik yok.`;
+  };
   byId('copy-result').textContent = `${describe('ORB', data.copy_move)} ${describe('AKAZE', data.akaze)}`;
   const canvas = byId('copy-canvas');
   canvas.hidden = true;
@@ -153,6 +159,101 @@ function renderCopyMove(data) {
     canvas.hidden = false;
   };
   source.src = data.preview;
+}
+
+function renderImageDetails(data) {
+  byId('preview').src = data.preview;
+  byId('preview').hidden = false;
+
+  byId('facts').replaceChildren();
+
+  const facts = [
+    ['Format', data.image.format],
+    ['Boyut', `${data.image.width} × ${data.image.height} px`],
+    ['Dosya', `${(data.image.bytes / 1024).toFixed(1)} KB`],
+    ['Kare sayısı', data.image.frames]
+  ];
+
+  for (const [name, value] of facts) {
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+
+    dt.textContent = name;
+    dd.textContent = value;
+
+    byId('facts').append(dt, dd);
+  }
+}
+
+function renderPeople(data) {
+  const people = data.people;
+
+  byId('people-result').textContent =
+    people.status === 'ok'
+      ? `Tespit edilen kişi sayısı: ${people.count}`
+      : people.message;
+
+  byId('people-note').textContent = people.note || '';
+
+  byId('people-preview').hidden = !people.visualization;
+
+  if (people.visualization) {
+    byId('people-preview').src = people.visualization;
+  } else {
+    byId('people-preview').removeAttribute('src');
+  }
+}
+
+function renderOrb(data) {
+  const orb = data.forgery;
+
+  const labels = {
+    suspicious: 'Kopyalanmış bölge şüphesi bulundu.',
+    no_copy_evidence: 'Tutarlı kopyalanmış bölge eşleşmesi bulunamadı.',
+    insufficient_features: 'Analiz için yeterli özellik noktası bulunamadı.'
+  };
+
+  byId('orb-result').textContent =
+    labels[orb.status] || orb.message || 'ORB analizi tamamlandı.';
+
+  byId('orb-counts').textContent =
+    `Özellik noktası: ${orb.keypoints} · Aday eşleşme: ${orb.candidate_matches} · Tutarlı eşleşme: ${orb.consistent_matches} · Şüpheli bölge çifti: ${orb.regions.length}`;
+
+  byId('orb-note').textContent = orb.note || '';
+
+  byId('orb-preview').hidden = !orb.visualization;
+
+  if (orb.visualization) {
+    byId('orb-preview').src = orb.visualization;
+  } else {
+    byId('orb-preview').removeAttribute('src');
+  }
+}
+
+function renderMetadata(data) {
+  byId('ai-result').textContent =
+    data.ai_metadata.matches.length
+      ? `Metadata içinde bulunan işaretler: ${data.ai_metadata.matches.join(', ')}`
+      : 'İncelenen metadata alanlarında bilinen AI üretim işareti bulunamadı.';
+
+  byId('ai-evidence').replaceChildren();
+
+  for (const evidence of data.ai_metadata.evidence) {
+    const item = document.createElement('li');
+    item.textContent =
+      `${evidence.field}: ${evidence.marker} — ${evidence.excerpt}`;
+    byId('ai-evidence').append(item);
+  }
+
+  byId('ai-fields').textContent =
+    `İncelenen metadata alanı: ${data.ai_metadata.inspected_fields}`;
+
+  byId('ai-note').textContent = data.ai_metadata.note;
+
+  byId('metadata').textContent =
+    Object.keys(data.metadata).length
+      ? JSON.stringify(data.metadata, null, 2)
+      : 'Okunabilir metadata alanı yok.';
 }
 
 byId('image').addEventListener('change', clearResults);
@@ -192,97 +293,15 @@ byId('upload-form').addEventListener('submit', async event => {
       throw new Error(data.error || 'Analiz tamamlanamadı.');
     }
 
-    byId('preview').src = data.preview;
-    byId('preview').hidden = false;
-
-    byId('facts').replaceChildren();
-
-    const facts = [
-      ['Format', data.image.format],
-      ['Boyut', `${data.image.width} × ${data.image.height} px`],
-      ['Dosya', `${(data.image.bytes / 1024).toFixed(1)} KB`],
-      ['Kare sayısı', data.image.frames]
-    ];
-
-    for (const [name, value] of facts) {
-      const dt = document.createElement('dt');
-      const dd = document.createElement('dd');
-
-      dt.textContent = name;
-      dd.textContent = value;
-
-      byId('facts').append(dt, dd);
-    }
-
-    const people = data.people;
-
-    byId('people-result').textContent =
-      people.status === 'ok'
-        ? `Tespit edilen kişi sayısı: ${people.count}`
-        : people.message;
-
-    byId('people-note').textContent = people.note || '';
-
-    byId('people-preview').hidden = !people.visualization;
-
-    if (people.visualization) {
-      byId('people-preview').src = people.visualization;
-    } else {
-      byId('people-preview').removeAttribute('src');
-    }
-
+    renderImageDetails(data);
+    renderPeople(data);
     // Yüz tespiti, yaş tahmini ve kişi eşleştirmesi
     renderFaces(data.faces);
     renderForensics(data.ai_forensics);
     renderCopyMove(data);
 
-    const orb = data.forgery;
-
-    const labels = {
-      suspicious: 'Kopyalanmış bölge şüphesi bulundu.',
-      no_copy_evidence: 'Tutarlı kopyalanmış bölge eşleşmesi bulunamadı.',
-      insufficient_features: 'Analiz için yeterli özellik noktası bulunamadı.'
-    };
-
-    byId('orb-result').textContent =
-      labels[orb.status] || orb.message || 'ORB analizi tamamlandı.';
-
-    byId('orb-counts').textContent =
-      `Özellik noktası: ${orb.keypoints} · Aday eşleşme: ${orb.candidate_matches} · Tutarlı eşleşme: ${orb.consistent_matches} · Şüpheli bölge çifti: ${orb.regions.length}`;
-
-    byId('orb-note').textContent = orb.note || '';
-
-    byId('orb-preview').hidden = !orb.visualization;
-
-    if (orb.visualization) {
-      byId('orb-preview').src = orb.visualization;
-    } else {
-      byId('orb-preview').removeAttribute('src');
-    }
-
-    byId('ai-result').textContent =
-      data.ai_metadata.matches.length
-        ? `Metadata içinde bulunan işaretler: ${data.ai_metadata.matches.join(', ')}`
-        : 'İncelenen metadata alanlarında bilinen AI üretim işareti bulunamadı.';
-
-    byId('ai-evidence').replaceChildren();
-
-    for (const evidence of data.ai_metadata.evidence) {
-      const item = document.createElement('li');
-      item.textContent =
-        `${evidence.field}: ${evidence.marker} — ${evidence.excerpt}`;
-      byId('ai-evidence').append(item);
-    }
-
-    byId('ai-fields').textContent =
-      `İncelenen metadata alanı: ${data.ai_metadata.inspected_fields}`;
-
-    byId('ai-note').textContent = data.ai_metadata.note;
-
-    byId('metadata').textContent =
-      Object.keys(data.metadata).length
-        ? JSON.stringify(data.metadata, null, 2)
-        : 'Okunabilir metadata alanı yok.';
+    renderOrb(data);
+    renderMetadata(data);
 
     byId('frame-note').textContent = data.note || '';
 

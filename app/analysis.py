@@ -5,7 +5,7 @@ import base64
 import io
 import warnings
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 from app.ai_forensics import analyze_ai_forgery
 from app.metadata import inspect_metadata
@@ -174,7 +174,6 @@ def inspect_image(data):
         raise
 
     except (
-        UnidentifiedImageError,
         OSError,
         ValueError,
         SyntaxError,

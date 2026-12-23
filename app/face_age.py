@@ -153,6 +153,30 @@ def estimate_age(rgb_image, bbox):
     }
 
 
+def _describe_face(face, rgb_array, face_id):
+    if not np.all(np.isfinite(face[:4])):
+        return None
+    x, y, w, h = map(int, face[:4])
+    if w <= 0 or h <= 0:
+        return None
+
+    face_info = {
+        "id": face_id,
+        "bbox": [x, y, w, h],
+        "confidence": round(float(face[-1]), 4),
+        "age": None,
+        "age_confidence": None,
+        "age_status": "pending"
+    }
+    try:
+        face_info.update(estimate_age(rgb_array, (x, y, w, h)))
+        face_info["age_status"] = "estimated"
+    except Exception:
+        _LOG.exception("Yüz %s için yaş tahmini yapılamadı.", face_id)
+        face_info["age_status"] = "unavailable"
+    return face_info
+
+
 def analyze_faces(rgb_image):
     """PIL RGB görselinde yüzleri tespit eder ve yaş aralıklarını tahmin eder."""
 
@@ -184,45 +208,10 @@ def analyze_faces(rgb_image):
                 )
             )
 
-            for index, face in enumerate(detections, start=1):
-
-                # Geçersiz koordinatları kontrol et.
-                if not np.all(np.isfinite(face[:4])):
-                    continue
-
-                x, y, w, h = map(int, face[:4])
-
-                # Geçersiz yüz boyutlarını atla.
-                if w <= 0 or h <= 0:
-                    continue
-
-                face_info = {
-                    "id": len(faces) + 1,
-                    "bbox": [x, y, w, h],
-                    "confidence": round(float(face[-1]), 4),
-                    "age": None,
-                    "age_confidence": None,
-                    "age_status": "pending"
-                }
-
-                try:
-                    age_result = estimate_age(
-                        rgb_array,
-                        (x, y, w, h)
-                    )
-
-                    face_info.update(age_result)
-                    face_info["age_status"] = "estimated"
-
-                except Exception:
-                    _LOG.exception(
-                        "Yüz %s için yaş tahmini yapılamadı.",
-                        face_info["id"]
-                    )
-
-                    face_info["age_status"] = "unavailable"
-
-                faces.append(face_info)
+            for face in detections:
+                face_info = _describe_face(face, rgb_array, len(faces) + 1)
+                if face_info is not None:
+                    faces.append(face_info)
 
         return {
             "status": "ok",
