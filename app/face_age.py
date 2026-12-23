@@ -63,7 +63,7 @@ def get_face_detector():
         str(load_path),
         "",
         (320, 320),
-        0.8,
+        0.6,
         0.3,
         5000
     )

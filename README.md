@@ -11,7 +11,9 @@ Yazılım Sınama ve Kalitesi dersi Proje II kapsamında geliştirilen görsel a
 - Metin metadata / EXIF ve GIF yorum incelemesi; bilinen AI araç adlarının kaynak alan ve kısa kanıt metniyle gösterimi.
 - Sunucuda üretilen JPEG önizleme. GIF için yalnızca ilk kare gösterilir.
 
-Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. İki AI modeli (2D-FFT/HGB ve Noise Residual/RF), YOLOv8n kişi sayımı ve YuNet/FairFace yaş tahmini web analizine entegredir. AI skorları kesin gerçeklik kanıtı değildir.
+Dosyalar diske kaydedilmez. Metadata işaretleri birer ipucudur; yoklukları gerçeklik kanıtı değildir. Bu sürüm C2PA imza doğrulaması yapmaz. ORB ile kopyalanmış bölge şüphesi analizi ve eşleşme görselleştirmesi hazır. AI görsel analizi, YOLOv8n kişi sayımı ve YuNet/FairFace yaş tahmini web analizine entegredir. AI skorları kesin gerçeklik kanıtı değildir.
+
+AI görsel analizi için `models/detectra.onnx` kullanılır. Model, [TensorFold/detectra-v1](https://huggingface.co/TensorFold/detectra-v1) deposundaki MIT lisanslı Detectra v3 ONNX sürümüdür. Model kartındaki 440 piksel kısa kenar, 384 piksel merkez kırpma ve ImageNet normalizasyonu uygulanır. Hareketli GIF için tek kareden AI yüzdesi üretilmez; video analizi desteklenmez.
 
 ## Kurulum
 

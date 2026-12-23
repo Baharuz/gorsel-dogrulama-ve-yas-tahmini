@@ -62,6 +62,10 @@ def inspect_image(data):
     if not data:
         raise InvalidImage('Dosya boş.')
 
+    if (data[4:12] in (b'ftypisom', b'ftypmp42', b'ftypmp41')
+            or data.startswith(b'\x1a\x45\xdf\xa3')):
+        raise InvalidImage('Video analizi desteklenmiyor. JPEG, PNG veya GIF görsel yükleyin.')
+
     if len(data) > MAX_BYTES:
         raise InvalidImage('Dosya boyutu en fazla 10 MB olabilir.')
 

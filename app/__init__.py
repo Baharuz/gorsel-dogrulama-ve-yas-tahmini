@@ -15,7 +15,9 @@ def create_app(test_config=None):
 
     @app.get('/api/health')
     def health():
-        return jsonify(status='ok')
+        from app.ai_forensics import DEFAULT_MODEL_DIR, DETECTRA_MODEL_FILENAME
+        return jsonify(status='ok', ai_engine='detectra-v3' if
+                       (DEFAULT_MODEL_DIR / DETECTRA_MODEL_FILENAME).exists() else 'legacy')
 
     @app.post('/api/analyze')
     def analyze():

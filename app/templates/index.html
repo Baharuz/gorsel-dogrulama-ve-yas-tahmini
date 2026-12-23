@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Görsel İz · Görsel analiz</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<script defer src="{{ url_for('static', filename='app.js') }}"></script>
+<script defer src="{{ url_for('static', filename='app.js', v='detectra-3') }}"></script>
 </head>
 <body>
 <header>
@@ -18,7 +18,7 @@
 <div class="intro">
 <span class="eyebrow">GÖRÜNTÜ ANALİZİ / İLK SÜRÜM</span>
 <h1>Görselin ardındaki<br>ipuçlarını incele.</h1>
-<p>Bir görsel yükle, dosya bilgilerini, metadata işaretlerini, kişi sayısını, yaş tahminlerini, iki AI modelinin sonuçlarını ve ORB ile kopyalanmış bölge şüphesini incele.</p>
+<p>Bir görsel yükle, dosya bilgilerini, metadata işaretlerini, kişi sayısını, yaş tahminlerini, AI görsel analizini ve ORB ile kopyalanmış bölge şüphesini incele.</p>
 </div>
 
 <section class="workspace">
@@ -63,7 +63,7 @@
 <p class="small">Kırmızı: ORB · Mavi: AKAZE. İşaretler kesin kanıt değildir.</p>
 <canvas id="copy-canvas" hidden style="max-width:100%"></canvas>
 
-<h3>İki AI algoritmasıyla görsel analizi</h3>
+<h3>AI görsel analizi</h3>
 <p id="forensics-status"></p>
 <div id="forensics-models"></div>
 <p id="forensics-consensus" class="small"></p>
@@ -79,10 +79,7 @@
 <p id="faces-result"></p>
 <div id="faces-list"></div>
 <p id="faces-note" class="small"></p>
-<p class="small">
-Yaş tahminleri FairFace modeli tarafından yaş aralıkları şeklinde üretilir.
-Sonuçlar kesin yaş bilgisi değildir.
-</p>
+<p class="small">Yaş tahminleri FairFace modeli tarafından yaş aralıkları şeklinde üretilir.</p>
 
 <h3>AI metadata incelemesi</h3>
 <p id="ai-result"></p>
@@ -101,14 +98,14 @@ Sonuçlar kesin yaş bilgisi değildir.
 <h3 class="roadmap-title">Geliştirme kapsamındaki modüller</h3>
 <ul class="modules">
 <li>ORB ile kopyalanmış bölge analizi <span>Hazır</span></li>
-<li>İki AI algoritmasıyla sahtecilik analizi <span>Entegre</span></li>
+<li>Detectra ile AI görsel analizi <span>Entegre</span></li>
 <li>Kişi sayımı <span>YOLOv8</span></li>
 <li>Yüz tespiti ve yaş tahmini <span>YuNet + FairFace</span></li>
 </ul>
 
 <p class="small">
 ORB analizi, YOLOv8 kişi sayımı ve YuNet + FairFace yüz tespiti ve yaş tahmini modülleri çalışır.
-İki AI sahtecilik modeli ayrı istatistiksel tahminler üretir; sonuçlar kesin gerçeklik kanıtı değildir.
+AI görsel analizi istatistiksel bir tahmin üretir; sonuç kesin gerçeklik kanıtı değildir.
 </p>
 </div>
 </section>

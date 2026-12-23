@@ -90,7 +90,7 @@ class WhiteBoxTests(unittest.TestCase):
             self.assertEqual(result['faces'][0]['age'], '20-29')
 
     def test_wb07_ai_model_agreement_disagreement_and_load_error(self):
-        pixels = np.random.default_rng(7).integers(0, 256, (64, 64, 3), dtype=np.uint8)
+        pixels = np.random.default_rng(7).integers(0, 256, (32, 32, 3), dtype=np.uint8)
         stream = io.BytesIO()
         Image.fromarray(pixels).save(stream, 'PNG')
         with tempfile.TemporaryDirectory() as directory:

@@ -20,13 +20,28 @@ function renderForensics(analysis) {
   const result = analysis?.result;
   byId('forensics-status').textContent = analysis?.status === 'ok' && result
     ? 'İki modelin tahminleri'
-    : 'AI model analizi şu anda kullanılamıyor.';
-  for (const evidence of analysis?.evidence || []) {
+    : 'Bu dosya için güvenilir AI yüzdesi verilemiyor.';
+  for (const evidence of (result && result.model !== 'Detectra v3' && !result.validated_input) ? [] : (analysis?.evidence || [])) {
     const item = document.createElement('li');
     item.textContent = evidence;
     byId('forensics-evidence').append(item);
   }
   if (analysis?.status !== 'ok' || !result) return;
+  if (result.model === 'Detectra v3') {
+    const isAi = result.label === 'ai_generated_suspect';
+    byId('forensics-status').textContent = isAi ? 'AI üretimi şüphesi' : 'Doğal görsel eğilimi';
+    byId('forensics-consensus').textContent =
+      'Detectra model skoru: %' + (result.ai_probability * 100).toFixed(1)
+      + ' · Karar eşiği: %' + (result.threshold * 100).toFixed(0)
+      + '. Bu skor kesin kaynak doğrulaması değildir.';
+    return;
+  }
+  if (!result.validated_input) {
+    byId('forensics-status').textContent = 'Bu görsel için güvenilir AI tahmini yapılamıyor.';
+    byId('forensics-consensus').textContent =
+      'Modeller 32×32 kaynaklı görsellerle sınandı. Bu boyutun dışındaki görsellere verdikleri yüksek skorlar doğrulanmış olasılık değildir; bu nedenle yüzde ve AI etiketi gösterilmiyor.';
+    return;
+  }
   for (const [name, model] of [
     ['2D-FFT · HistGradientBoosting', result.algorithm_1],
     ['Noise Residual · Random Forest', result.algorithm_2]

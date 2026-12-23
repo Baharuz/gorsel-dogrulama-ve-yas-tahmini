@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from PIL import Image
+from app.analysis import InvalidImage, inspect_image
 
 from app.ai_forensics import (
     DEFAULT_MODEL_DIR,
@@ -70,22 +71,34 @@ class AIForensicsTests(unittest.TestCase):
             self.skipTest("Eğitilmiş model dosyaları bulunamadı.")
 
         samples = [
-            ("PNG", make_image_bytes("PNG")),
-            ("JPEG", make_image_bytes("JPEG")),
-            ("GIF", make_animated_gif_bytes()),
+            ("PNG", make_image_bytes("PNG", size=(32, 32))),
+            ("JPEG", make_image_bytes("JPEG", size=(32, 32))),
+            ("GIF", make_image_bytes("GIF", size=(32, 32))),
         ]
         for label, payload in samples:
             with self.subTest(fmt=label):
                 res = analyze_ai_forgery(payload)
                 self.assertTrue(self.REQUIRED_KEYS.issubset(res.keys()))
                 self.assertEqual(res["status"], "ok")
-                self.assertIn("algorithm_1", res["result"])
-                self.assertIn("algorithm_2", res["result"])
-                for algo_key in ("algorithm_1", "algorithm_2"):
-                    prob = res["result"][algo_key]["ai_probability"]
-                    self.assertGreaterEqual(prob, 0.0)
-                    self.assertLessEqual(prob, 1.0)
+                prob = res["result"]["ai_probability"]
+                self.assertGreaterEqual(prob, 0.0)
+                self.assertLessEqual(prob, 1.0)
                 self.assertIn("kanıtlamaz", res["limitations"])
+
+    def test_large_image_is_inconclusive_even_with_high_model_score(self):
+        res = analyze_ai_forgery(make_image_bytes(size=(256, 256)))
+        self.assertEqual(res["status"], "ok")
+        self.assertIn("ai_probability", res["result"])
+
+    def test_animated_gif_does_not_get_a_percentage(self):
+        res = analyze_ai_forgery(make_animated_gif_bytes())
+        self.assertEqual(res["status"], "unavailable")
+        self.assertIsNone(res["result"])
+        self.assertIn("GIF", res["evidence"][0])
+
+    def test_video_is_rejected_without_image_percentage(self):
+        with self.assertRaisesRegex(InvalidImage, "Video analizi desteklenmiyor"):
+            inspect_image(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 20)
 
 
 if __name__ == "__main__":

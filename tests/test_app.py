@@ -29,7 +29,7 @@ class UploadTests(unittest.TestCase):
 
     def test_home_and_health(self):
         self.assertEqual(self.client.get('/').status_code, 200)
-        self.assertEqual(self.client.get('/api/health').json, {'status': 'ok'})
+        self.assertEqual(self.client.get('/api/health').json['status'], 'ok')
 
     def test_supported_formats_and_real_dimensions(self):
         for fmt in ['JPEG', 'PNG', 'GIF']:
