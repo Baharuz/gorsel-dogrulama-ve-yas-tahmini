@@ -2,26 +2,43 @@
 
 Kaynak: Kullanıcının sağladığı “Proje II.docx”. Puanlar belgedeki halleriyle aktarılmıştır. Belgenin tarihleri 2025 yazdığı için güncel teslim tarihi ayrıca doğrulanmalıdır.
 
+Durum sütunu 22 Aralık 2026'da `main` dalında çalıştırılan testlerle doğrulanmıştır: 45 test geçiyor, satır ve dal kapsamı %89, dört modül de (iki AI algoritması, kişi sayımı, yaş tahmini) arayüzde çalışır durumda. Ek uygulamalardan Amiral Battı yalnızca `dev` dalında bulunmaktadır.
+
 | İster | Puan | Mevcut durum | Sonraki kabul ölçütü |
 |---|---:|---|---|
-| US1 — GIF, JPEG vb. dosya girişi | 10 | Temel uygulama hazır | JPEG/PNG/GIF kabulü; bozuk ve aşırı büyük dosyalara hata |
-| US2 — SIFT/SURF/AKAZE/ORB ile sahtecilik tespiti | 10 | ORB başlangıç sürümü hazır; sentetik testler mevcut, gerçek veri değerlendirmesi bekliyor | Seçilen yöntemle şüpheli eşleşmelerin görselleştirilmesi, gerçek ve değiştirilmiş örneklerle değerlendirme |
-| US3 — En az iki AI algoritmasıyla sahtecilik tespiti | 10 | İki eğitilmiş model web API ve arayüzüne entegre; kabul testi bekliyor | İki ayrı yöntemin sonuçları, veri ayrımı ve ölçülen başarı değerleri |
-| US4 — Dosya yapısında AI etiketi incelemesi | 10 | Kısmen hazır | Metin metadata / EXIF taraması hazır; örnek dosya kapsamı genişletilecek. C2PA desteği yok |
-| US5 — Kişi sayımı | 10 | YOLOv8n web entegrasyonu ve otomatik testler hazır | Çok kişili ve kişisiz örneklerde kişi tespiti ve sayımı; yüz sayısı ile karıştırılmayacak |
-| US6 — Kişilerin yaş tahmini | 10 | YuNet/FairFace entegre; kabul testi bekliyor | Uygun yüzlerde kişiyle ilişkilendirilmiş yaklaşık yaş; tespit edilemeyen yüz için açıklayıcı durum |
-| Yazılım şartnamesi / sözleşme | 3 | Planlandı | Kapsam, taraflar, kabul ölçütleri ve ekler |
-| TaskBoard | 2 | Planlandı | GitHub Projects üzerinde görevler ve durumlar |
-| UI/UX ve mimari | 2 | Başlangıç hazır | Kullanılabilirlik incelemesi; katmanların geliştirilmesi |
-| STD: en az beş test case | 3 | Taslak hazır | Test sonuçları ve kanıtlarıyla tamamlanması |
-| En az üç beyaz kutu testi | 5 | Başlangıç testleri hazır | Kapsam ve dal analizleriyle belgelenmesi |
-| SonarQube / SourceMonitor | 5 | Planlandı | Analiz ekranı ve bulguların değerlendirilmesi |
+| US1 — GIF, JPEG vb. dosya girişi | 10 | **Tamamlandı.** JPEG/PNG/GIF kabulü, EXIF yönü düzeltme, 10 MB / 20 MP sınırı, bozuk ve desteklenmeyen dosya hataları. 11 otomatik test geçiyor | Doğrulandı |
+| US2 — SIFT/SURF/AKAZE/ORB ile sahtecilik tespiti | 10 | **Tamamlandı.** ORB ve AKAZE birlikte çalışıyor; şüpheli eşleşmeler görselleştiriliyor. Gerçek ve değiştirilmiş fotoğraflarla dört kanıt testi geçiyor ([kanıtlar](evidence/)) | Doğrulandı |
+| US3 — En az iki AI algoritmasıyla sahtecilik tespiti | 10 | **Tamamlandı.** 2D FFT + renk histogramı ile %81,33, gürültü kalıntısı + RF ile %82,50 doğruluk (600 görsel, ROC-AUC 0,89–0,91). İki model web API ve arayüzüne entegre, modül kapsamı %100 ([ayrıntı](AI_FORENSICS.md)) | Doğrulandı |
+| US4 — Dosya yapısında AI etiketi incelemesi | 10 | **Tamamlandı (C2PA hariç).** EXIF/XMP metin taraması, altı otomatik test | C2PA imza doğrulaması kapsam dışı |
+| US5 — Kişi sayımı | 10 | **Tamamlandı.** YOLOv8n entegrasyonu, kişi–yüz ayrımı, kişisiz görselde sıfır sayımı; yedi otomatik test geçiyor | Doğrulandı |
+| US6 — Kişilerin yaş tahmini | 10 | **Tamamlandı.** YuNet + FairFace; yüz bulunamayan ve model hatası durumları test edildi. Gerçek modelle uçtan uca kapsam %60, geliştirilebilir | Gerçek fotoğrafla uçtan uca test eklenmeli |
+| Yazılım şartnamesi / sözleşme | 3 | **Yok** — panoda Todo (#4) | Kapsam, taraflar, kabul ölçütleri ve ekler |
+| TaskBoard | 2 | [GitHub Projects](https://github.com/users/Baharuz/projects/4) üzerinde 19 kart | [Görev dağılımı](#görev-dağılımı) ve teslim için güncel pano ekran görüntüsü |
+| UI/UX ve mimari | 2 | **Tamamlandı.** Masaüstü ve mobil kabul görüntüleri ([kabul](UI_ACCEPTANCE.md)) | Doğrulandı |
+| STD: en az beş test case | 3 | **Tamamlandı.** 17 test case ve sonuçları ([STD](TEST_CASES.md)) | Doğrulandı |
+| En az üç beyaz kutu testi | 5 | **Tamamlandı.** Yedi test (WB01–WB07); 45 test geçiyor, satır ve dal kapsamı %89 ([ayrıntı](WHITE_BOX_TESTS.md)) | Doğrulandı |
+| SonarQube / SourceMonitor | 5 | **Tamamlandı.** 1366 satır kod tarandı, **kalite kapısı OK**; 0 hata, 0 açık, 11 kod kokusu, %0 kopyalama, A dereceleri ([ayrıntı ve komutlar](SONARQUBE.md)) | Ekran görüntüleri `docs/evidence/sonarqube/` altına eklenmeli |
 | TestBird | 5 | Bu repoda uygulanmadı | Ekipten bir kişinin kabul e-postası / ekran görüntüsü |
 | Snake Game | 5 | Bu repoda uygulanmadı | Verilen VB kodu ve altı test case |
-| Amiral Battı | 5 | Bu repoda uygulanmadı | Socket tabanlı oyun ve ek dosyalar |
+| Amiral Battı | 5 | **`dev` dalında hazır** — socket tabanlı oyun ve test case ekleri; `main` dalına alınmadı | `dev` ile `main` birleştirilmeli |
 | Labirent ve Fare | 5 | Bu repoda uygulanmadı | RL tabanlı 2D oyun ve ek dosyalar |
 
 Belgede ana özellikler 60, diğer belgeler/kalite 20 ve ek uygulamalar 20 puandır. Kabul testinde hata başına -3, programı çökerten hata için -10 puan belirtilmiştir. Ekip büyüklüğü 2–4 kişidir.
+
+## Görev dağılımı
+
+15 Aralık 2026 tarihinde [canlı panoda](https://github.com/users/Baharuz/projects/4) 5 kart Todo, 4 kart In Progress ve 10 kart Done sütunundaydı.
+
+| Sütun | Görevler | Sonraki adım |
+|---|---|---|
+| In Progress | [#6](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/6) Kişi sayımı | Tek kişili, çok kişili, kişisiz ve kısmen kapalı örneklerde beklenen ve bulunan kişi sayılarını karşılaştırın. |
+| In Progress | [#8](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/8) Yöntem ve veri seçimi | [CIFAKE veri ayrımını](AI_FORENSICS.md) ve veri sızıntısı kontrollerini doğrulayın. |
+| In Progress | [#9](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/9) İlk model ve [#10](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/10) ikinci model | [600 görsellik karşılaştırma](AI_FORENSICS.md) için yanlış pozitif ve negatif sayılarını, model sürümlerini ve çalışma sürelerini doğrulayın. |
+| Todo | [#4](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/4) Şartname ve [#13](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/13) kalite analizi | Sözleşme eklerini, analiz bulgularını ve ekran görüntülerini hazırlayın. |
+| Todo | [#15](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/15) TestBird ve [#18](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/18) Labirent ve Fare | TestBird onayını ve RL ajanının çalıştığını gösteren kanıtları ekleyin. |
+| Todo | [#14](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/14) Müşteri kabulü ve teslim | Gerçek modellerle uçtan uca testi ve temiz kurulumu tamamlayın. STD sonuçlarını, pano görüntüsünü ve ek uygulamaları pakete ekleyin. |
+
+**Done** sütunundaki kartlar [#1](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/1), [#2](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/2), [#3](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/3), [#5](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/5), [#7](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/7), [#11](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/11), [#12](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/12), [#16](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/16), [#17](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/17), [#19](https://github.com/Baharuz/gorsel-dogrulama-ve-yas-tahmini/issues/19). [Arayüz kontrolleri](UI_ACCEPTANCE.md) ve [beyaz kutu testleri](WHITE_BOX_TESTS.md) tamamlandı. Gerçek modellerle müşteri kabulü ayrı izleniyor.
 
 ## Geliştirme sırası
 

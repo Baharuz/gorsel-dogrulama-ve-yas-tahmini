@@ -11,14 +11,46 @@ from pathlib import Path
 from typing import Any
 
 import joblib
+import onnxruntime as ort
 import numpy as np
-from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageFilter, ImageOps
 from scipy import fftpack, stats
 
 DEFAULT_MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 SPECTRAL_MODEL_FILENAME = "spectral_2dfft_hgb.joblib"
 SPATIAL_MODEL_FILENAME = "spatial_residual_rf.joblib"
 ANALYSIS_SIZE = (256, 256)
+DETECTRA_MODEL_FILENAME = "detectra.onnx"
+
+
+def _analyze_detectra(data: bytes, model_path: Path) -> dict[str, Any]:
+    """Detectra model kartındaki 440 kısa kenar / 384 merkez kırpma dönüşümü."""
+    with Image.open(io.BytesIO(data)) as source:
+        frames = getattr(source, "n_frames", 1)
+        if frames > 1:
+            return {"status": "unavailable", "method": "Detectra v3", "result": None,
+                    "evidence": [f"Hareketli GIF ({frames} kare) için tek kareden yüzde üretilmez."],
+                    "limitations": LIMITATIONS_NOTE}
+        image = ImageOps.exif_transpose(source).convert("RGB")
+    width, height = image.size
+    scale = 440 / min(width, height)
+    resized = image.resize((round(width * scale), round(height * scale)), Image.Resampling.BILINEAR)
+    left = (resized.width - 384) // 2
+    top = (resized.height - 384) // 2
+    crop = resized.crop((left, top, left + 384, top + 384))
+    pixels = np.asarray(crop, dtype=np.float32) / 255.0
+    pixels = (pixels - np.array([0.485, 0.456, 0.406], dtype=np.float32)) / np.array(
+        [0.229, 0.224, 0.225], dtype=np.float32)
+    tensor = np.transpose(pixels, (2, 0, 1))[None].astype(np.float32)
+    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    logit = float(session.run(["logit"], {"pixel_values": tensor})[0][0, 0])
+    probability = float(1 / (1 + np.exp(-np.clip(logit, -80, 80))))
+    return {"status": "ok", "method": "Detectra v3 (ONNX)",
+            "result": {"ai_probability": round(probability, 4),
+                       "label": "ai_generated_suspect" if probability >= 0.65 else "natural_like",
+                       "threshold": 0.65, "model": "Detectra v3"},
+            "evidence": ["Skor görüntünün merkezinden alınan 384×384 kırpma için hesaplandı."],
+            "limitations": LIMITATIONS_NOTE}
 
 LIMITATIONS_NOTE = (
     "Bu çıktılar istatistiksel ve makine öğrenmesi tabanlı olasılık tahminleridir; "
@@ -36,6 +68,11 @@ def _prepare_first_frame(data: bytes) -> Image.Image:
         img.load()
         rgb = ImageOps.exif_transpose(img).convert("RGB")
         return rgb.resize(ANALYSIS_SIZE, Image.Resampling.BICUBIC)
+
+
+def _source_size(data: bytes) -> tuple[int, int]:
+    with Image.open(io.BytesIO(data)) as img:
+        return img.size
 
 
 def extract_spectral_features(rgb_image: Image.Image) -> np.ndarray:
@@ -186,6 +223,13 @@ def analyze_ai_forgery(
         }
 
     base_dir = Path(model_dir)
+    detectra_path = base_dir / DETECTRA_MODEL_FILENAME
+    if detectra_path.exists():
+        try:
+            return _analyze_detectra(data, detectra_path)
+        except (OSError, ValueError) as exc:
+            return {"status": "error", "method": "Detectra v3", "result": None,
+                    "evidence": [f"Görsel çözümlenemedi: {exc}"], "limitations": LIMITATIONS_NOTE}
     spectral_path = base_dir / SPECTRAL_MODEL_FILENAME
     spatial_path = base_dir / SPATIAL_MODEL_FILENAME
 
@@ -205,8 +249,24 @@ def analyze_ai_forgery(
         }
 
     try:
+        with Image.open(io.BytesIO(data)) as source:
+            source_size = source.size
+            frame_count = getattr(source, "n_frames", 1)
+            source_format = source.format
+        if source_format == "GIF" and frame_count > 1:
+            return {
+                "status": "unavailable", "method": method_desc, "result": None,
+                "evidence": [f"Hareketli GIF ({frame_count} kare): ilk kare tüm animasyonu temsil etmez; AI yüzdesi hesaplanmadı."],
+                "limitations": LIMITATIONS_NOTE,
+            }
+        if max(source_size) > 32:
+            return {
+                "status": "unavailable", "method": method_desc, "result": None,
+                "evidence": ["Model yalnızca 32×32 kaynaklı CIFAKE görsellerinde sınandı; bu görsel için güvenilir AI yüzdesi hesaplanmadı."],
+                "limitations": LIMITATIONS_NOTE,
+            }
         rgb_image = _prepare_first_frame(data)
-    except (UnidentifiedImageError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         return {
             "status": "error",
             "method": method_desc,
@@ -264,8 +324,10 @@ def analyze_ai_forgery(
                 "algorithm_2": algo2,
                 "ensemble_ai_probability": ensemble_prob,
                 "consensus": agreement,
+                "validated_input": max(source_size) <= 32,
                 "summary_label": (
-                    "ai_generated_suspect" if ensemble_prob >= 0.50 else "natural_like"
+                    ("ai_generated_suspect" if ensemble_prob >= 0.50 else "natural_like")
+                    if max(source_size) <= 32 else "inconclusive"
                 ),
             },
             "evidence": evidence,

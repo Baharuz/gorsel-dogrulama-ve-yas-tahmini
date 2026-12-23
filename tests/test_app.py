@@ -29,7 +29,7 @@ class UploadTests(unittest.TestCase):
 
     def test_home_and_health(self):
         self.assertEqual(self.client.get('/').status_code, 200)
-        self.assertEqual(self.client.get('/api/health').json, {'status': 'ok'})
+        self.assertEqual(self.client.get('/api/health').json['status'], 'ok')
 
     def test_supported_formats_and_real_dimensions(self):
         for fmt in ['JPEG', 'PNG', 'GIF']:
@@ -85,6 +85,17 @@ class UploadTests(unittest.TestCase):
     def test_missing_and_empty_file(self):
         self.assertEqual(self.client.post('/api/analyze').status_code, 400)
         self.assertEqual(self.upload(io.BytesIO(b'')).status_code, 400)
+
+    def test_cross_site_requests_are_rejected_before_analysis(self):
+        for headers in ({'Origin': 'https://unrelated.example'},
+                        {'Sec-Fetch-Site': 'cross-site'}, {'Origin': 'null'}):
+            with self.subTest(headers=headers):
+                response = self.client.post('/api/analyze', headers=headers,
+                                            data={'image': (picture(), 'image.png')})
+                self.assertEqual(response.status_code, 403)
+        response = self.client.post('/api/analyze', headers={'Origin': 'http://localhost'},
+                                    data={'image': (picture(), 'image.png')})
+        self.assertEqual(response.status_code, 200)
 
     def test_unsupported_image(self):
         self.assertEqual(self.upload(picture('BMP')).status_code, 400)

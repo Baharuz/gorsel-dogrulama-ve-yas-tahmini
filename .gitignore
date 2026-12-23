@@ -3,7 +3,12 @@ __pycache__/
 *.pyc
 .env
 .coverage
+coverage.xml
+coverage-js.lcov
+coverage-*.json
 htmlcov/
+.scannerwork/
+work/
 .pytest_cache/
 data/
 *.pt

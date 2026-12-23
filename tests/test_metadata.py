@@ -3,9 +3,22 @@ import io
 import unittest
 from PIL import Image, PngImagePlugin
 from app.analysis import inspect_image
+from app.metadata import inspect_metadata
 
 
 class MetadataTests(unittest.TestCase):
+    def test_generation_parameters_without_tool_name(self):
+        image = Image.new('RGB', (16, 16))
+        image.info['parameters'] = 'portrait\nSteps: 24, Sampler: Euler, CFG scale: 7'
+        _, result = inspect_metadata(image)
+        self.assertEqual(result['matches'], ['generation parameters'])
+
+    def test_generation_terms_in_ordinary_description_are_not_parameters(self):
+        image = Image.new('RGB', (16, 16))
+        image.info['description'] = 'Workshop notes: Steps: 24, Sampler: Euler'
+        _, result = inspect_metadata(image)
+        self.assertEqual(result['matches'], [])
+
     def setUp(self):
         people = patch('app.analysis.analyze_people', return_value={'status': 'unavailable'})
         people.start()
