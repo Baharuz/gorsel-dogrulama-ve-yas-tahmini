@@ -1,0 +1,21 @@
+{
+  "source_commit": "2743a992667ef59a3c26556a1f415ee854af22fe",
+  "analysis_id": "ae212078-b9ae-48d9-a1af-b44fa1671014",
+  "scanner": "8.1.0.6389",
+  "server": "26.12.0.136340",
+  "quality_gate": "OK",
+  "coverage": 79.9,
+  "bugs": 0,
+  "code_smells": 0,
+  "vulnerabilities": 1,
+  "security_hotspots": 0,
+  "duplicated_lines_density": 0.0,
+  "ncloc": 4319,
+  "open_issue": {
+    "rule": "python:S4502",
+    "severity": "CRITICAL",
+    "file": "app/__init__.py",
+    "line": 37,
+    "message": "Make sure disabling CSRF protection is safe here."
+  }
+}

@@ -35,7 +35,32 @@ Remove-Item Env:SONAR_TOKEN
 - Measures / Coverage ve Duplications ekranları.
 - Bulgu, dosya/satır, önem, düzeltme ve yeniden analiz sonucu tablosu.
 
-## 24 Aralık 2026 ölçümü — `develop2` (güncel)
+## 24 Aralık 2026 ölçümü — `main` (`2743a99`)
+
+SonarScanner CLI 8.1.0.6389 ile SonarQube Community Build 26.12.0.136340
+üzerinde yeniden analiz yapıldı. 118 Python testi geçti (1 atlandı); JavaScript
+arayüz testleri geçti. Python testleri dal kapsamıyla çalıştırılıp
+`coverage.xml` üretildi; JavaScript için `coverage-js.lcov` üretildi.
+
+| Ölçüt | Sonuç |
+| --- | ---: |
+| Quality Gate | OK |
+| SonarQube kapsamı | %79,9 |
+| Bugs | 0 |
+| Code Smells | 0 |
+| Vulnerabilities | 1 |
+| Security Hotspots | 0 |
+| Duplications | %0,0 |
+| `ncloc` | 4319 |
+
+Tek açık bulgu `app/__init__.py:37` üzerinde `python:S4502` (CRITICAL):
+CSRF korumasının kapalı olmasının güvenli olup olmadığının incelenmesi istenir.
+Uygulama analiz uç noktasında `Origin` ve `Sec-Fetch-Site` başlıklarını kontrol
+eder; bulgu henüz yanlış alarm olarak işaretlenmedi. Quality Gate OK sonucu,
+bu güvenlik bulgusunun çözüldüğü anlamına gelmez. Bu taramanın kimliği ve
+ölçümleri [yerel analiz kanıtında](evidence/sonarqube/main-2743a99.json) kayıtlıdır.
+
+## 24 Aralık 2026 ölçümü — `develop2` (önceki)
 
 SonarQube Community Build `26.12.0.136340` ile `develop2` dalında doğrulanan tarama sonuçları:
 
