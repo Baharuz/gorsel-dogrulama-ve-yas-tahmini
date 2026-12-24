@@ -29,3 +29,29 @@ python -m scripts.evaluate_ai_models data/eval/test --manifest docs/US3_EVALUATI
 ```
 
 Farklı bir küme için ai ve real alt klasörleri bulunan dizini verip --manifest seçeneğini kaldırın. Eksik örnekler, değişen dosyalar ve başarısız model çağrıları ölçümü durdurur.
+
+## ONNX doğrulaması ve ikinci veri kümesi
+
+24 Aralık 2026 tarihinde ilk 200 dosyanın SHA-256 özetleri ve üç modelin hata matrisleri tekrar doğrulandı. İkinci ölçüm için [itsLeen/real_ai_images test bölümü](https://huggingface.co/datasets/itsLeen/real_ai_images/tree/1633a0d73c6e6ab9fe015e486cb65589b050686b/data) kullanıldı. Parquet sınıf adlarına göre 81 AiArtData ve 65 RealArt örneği değerlendirildi. Boyut ve EXIF yönü düzeltilmiş RGB piksellerine göre 346 görsel arasında birebir kopya bulunmadı. Benzer sahneler ve eğitim verisiyle örtüşme ayrıca kontrol edilmedi.
+
+| Sanat kümesi | Doğruluk | Kesinlik | Duyarlılık | F1 | Gerçeği AI saydı | AI görseli kaçırdı |
+|---|---:|---:|---:|---:|---:|---:|
+| Detectra | %79,45 | %80,72 | %82,72 | %81,71 | 16/65 | 14/81 |
+| HGB | %55,48 | %55,48 | %100 | %71,37 | 65/65 | 0/81 |
+| RF | %56,16 | %55,86 | %100 | %71,68 | 64/65 | 0/81 |
+
+Detectra ilk kümede 185/200, sanat kümesinde 116/146 doğru karar verdi. Eşik her iki çalışmada da 0,65 olarak korundu. Farklı içerik türlerinde sonuçlar değişiyor. Skor kalibrasyonu ölçülmedi. Bir görsel için gösterilen yüzde, kararın doğru olma garantisini vermez. [Metrikler ve hatalı örnekler](US3_EXTERNAL.json) ilk kümede dosya adlarını, ikinci kümede sıfırdan başlayan Parquet satır numaralarını içerir.
+
+Flask test istemcisiyle ilk kümeden sınıf başına ada göre ilk beş dosya /api/analyze ucuna yüklendi. 10 isteğin tamamında gerçek model raporu, ai_forensics ve ai_forgery alanları eşleşti. Bu dosyalar 200 örneğin parçasıdır. API kontrolü ek bir doğruluk ölçümü sayılmaz.
+
+### Yeniden çalıştırma
+
+API testi için proje bağımlılıkları yeterlidir. İkinci veri kümesini okumak için ayrıca pyarrow gerekir. Test dosyasını yukarıdaki kaynaktan data/eval/test-00000-of-00001.parquet konumuna kaydedin.
+
+```bash
+python -m scripts.check_detectra_api data/eval/test
+python -m pip install pyarrow
+python -m scripts.evaluate_detectra_external data/eval/test data/eval/test-00000-of-00001.parquet
+```
+
+MODEL_DIR Flask ayarı hem model keşfi hem de analizde kullanılır. /api/health içindeki models.detectra dosya varlığını, models.onnxruntime ise çalışma zamanının yüklenebilmesini gösterir. Sağlık kontrolü çıkarım yapmaz. Bozuk bir ONNX dosyasında ana sonuç hata olarak döner. Çalışma zamanı yüklenemediğinde ana skor verilmez. Her iki durumda da karşılaştırma modelleri bağımsız çalışabilir.

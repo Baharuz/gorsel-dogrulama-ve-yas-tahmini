@@ -16,6 +16,7 @@ burası yalnızca köprü katmanıdır.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any, Callable
 
 from app.ai_forensics import analyze_ai_forgery
@@ -48,18 +49,23 @@ PREVIEW_QUALITY = 85
 _ISOLATOR = ModuleIsolator(logging.getLogger(__name__))
 
 
-def default_detectors() -> Detectors:
+def default_detectors(model_dir: Path | None = None) -> Detectors:
     """Varsayılan port demeti.
 
     Lambda'lar modül global'lerini çağrı anında çözer; bu yüzden
     `app.analysis.analyze_people` gibi isimlerin yamalanması (unittest.mock)
     akışı gerçekten etkiler.
     """
+    def analyze_ai(data):
+        if model_dir is None:
+            return analyze_ai_forgery(data)
+        return analyze_ai_forgery(data, model_dir=model_dir)
+
     return Detectors(
         metadata=lambda image: inspect_metadata(image),
         forgery=lambda image: analyze_copy_move(image),
         copy_move=lambda image: inspect_copy_move(image, 'ORB'),
-        ai_forensics=lambda data: analyze_ai_forgery(data),
+        ai_forensics=analyze_ai,
         people=lambda image: analyze_people(image),
         faces=lambda image: analyze_faces(image),
     )
@@ -67,7 +73,8 @@ def default_detectors() -> Detectors:
 
 def build_service(settings: Settings | None = None) -> AnalysisService:
     """Yeni bir analiz servisi örneği üretir (izole grafik)."""
-    container = build_container(settings or Settings(), default_detectors())
+    settings = settings or Settings()
+    container = build_container(settings, default_detectors(settings.model_dir))
     return container.resolve(AnalysisService)
 
 

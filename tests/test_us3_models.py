@@ -1,6 +1,8 @@
 """US3 integration with the locally trained classifiers and Detectra."""
 
+import io
 import math
+import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -55,3 +57,32 @@ class MultiModelApiTests(unittest.TestCase):
                 prediction = comparison['result'][key]
                 self.assertIn(model, prediction['algorithm'])
                 self.assert_probability(prediction)
+
+    def test_model_directory_is_per_app_and_matches_health(self):
+        photo = Path(__file__).parent / 'fixtures' / 'fruits_original.jpg'
+        self.enterContext(patch('app.analysis.analyze_people', return_value={'status': 'unavailable'}))
+        self.enterContext(patch('app.analysis.analyze_faces', return_value={'status': 'unavailable'}))
+        with tempfile.TemporaryDirectory() as temp:
+            client = create_app({'TESTING': True, 'MODEL_DIR': temp}).test_client()
+            self.assertEqual(client.get('/api/health').json['models']['detectra'], 'missing')
+            response = client.post('/api/analyze', data={'image': (io.BytesIO(photo.read_bytes()), photo.name)})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json['ai_forensics']['status'], 'unavailable')
+            self.assertIsNone(response.json['ai_forensics']['result'])
+            (Path(temp) / DETECTRA_MODEL_FILENAME).write_bytes(b'invalid model')
+            self.assertEqual(client.get('/api/health').json['models']['detectra'], 'ready')
+            failed = client.post('/api/analyze', data={'image': (io.BytesIO(photo.read_bytes()), photo.name)})
+            self.assertEqual(failed.json['ai_forensics']['status'], 'error')
+            self.assertIsNone(failed.json['ai_forensics']['result'])
+            self.assertNotIn(temp, failed.get_data(as_text=True))
+
+    def test_missing_runtime_preserves_comparison_without_primary_score(self):
+        from app import ai_forensics
+        photo = Path(__file__).parent / 'fixtures' / 'fruits_original.jpg'
+        with patch.object(ai_forensics, 'ort', None):
+            health = create_app({'TESTING': True}).test_client().get('/api/health').json
+            self.assertEqual(health['models']['onnxruntime'], 'unavailable')
+            report = ai_forensics.analyze_ai_forgery(photo.read_bytes())
+        self.assertEqual(report['status'], 'unavailable')
+        self.assertIsNone(report['result'])
+        self.assertEqual(report['comparison']['status'], 'ok')
