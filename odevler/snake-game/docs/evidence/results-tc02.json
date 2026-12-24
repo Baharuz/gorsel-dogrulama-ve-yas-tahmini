@@ -1,28 +1,28 @@
 [
     {
-        "Case":  "TC-02/1 Yem yenildiÄŸinde eski konumdan kalkar",
-        "Expected":  "yem (93,226) deÄŸiÅŸir",
+        "Case":  "TC-02/1 Yem yenildiğinde eski konumdan kalkar",
+        "Expected":  "yem (93,226) değişir",
         "Actual":  "yeni yem (384,119)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-02/2 Yeni yem alan iÃ§inde doÄŸar",
+        "Case":  "TC-02/2 Yeni yem alan içinde doğar",
         "Expected":  "12..622 x 16..460",
         "Actual":  "(384,119)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-02/3 YÄ±lan bir kutu bÃ¼yÃ¼r",
-        "Expected":  "gÃ¶rÃ¼nÃ¼r segment 1 -\u003e 2",
-        "Actual":  "gÃ¶rÃ¼nÃ¼r segment 2",
+        "Case":  "TC-02/3 Yılan bir kutu büyür",
+        "Expected":  "görünür segment 1 -\u003e 2",
+        "Actual":  "görünür segment 2",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-02/4 Art arda yemlerde bÃ¼yÃ¼me",
-        "Expected":  "her yemde +1 gÃ¶rÃ¼nÃ¼r segment (en az 2 yem)",
+        "Case":  "TC-02/4 Art arda yemlerde büyüme",
+        "Expected":  "her yemde +1 görünür segment (en az 2 yem)",
         "Actual":  "1. yem: 1-\u003e2; 2. yem: 2-\u003e3; 3. yem: 3-\u003e4",
         "Verdict":  "PASS",
         "Note":  ""

@@ -1,120 +1,120 @@
 [
     {
-        "Case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (sag)",
-        "Expected":  "You Lost mesajÄ±",
+        "Case":  "TC-04/1 Duvar çarpışması (sag)",
+        "Expected":  "You Lost mesajı",
         "Actual":  "\u0027You Lost\u0027",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (sag)",
-        "Expected":  "yÄ±lan konumu sabit",
+        "Case":  "TC-04/2 Çarpışma sonrası durma (sag)",
+        "Expected":  "yılan konumu sabit",
         "Actual":  "(632,243) -\u003e (632,243)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (sag)",
+        "Case":  "TC-04/3 Mesaj kapatılınca kendi kendine hareket (sag)",
         "Expected":  "kendi kendine hareket etmez",
         "Actual":  "(632,243) -\u003e (632,243)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (sag)",
+        "Case":  "TC-04/4 Kapatıp tuşa basınca oyun devam etmemeli (sag)",
         "Expected":  "hareket yok, oyun devam etmez",
-        "Actual":  "hareket=True (632,243) -\u003e (632,233) Â· yeni mesaj: \u0027You Lost\u0027",
+        "Actual":  "hareket=True (632,243) -\u003e (632,233) · yeni mesaj: \u0027You Lost\u0027",
         "Verdict":  "FAIL",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (sol)",
-        "Expected":  "You Lost mesajÄ±",
+        "Case":  "TC-04/1 Duvar çarpışması (sol)",
+        "Expected":  "You Lost mesajı",
         "Actual":  "\u0027You Lost\u0027",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (sol)",
-        "Expected":  "yÄ±lan konumu sabit",
+        "Case":  "TC-04/2 Çarpışma sonrası durma (sol)",
+        "Expected":  "yılan konumu sabit",
         "Actual":  "(2,243) -\u003e (2,243)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (sol)",
+        "Case":  "TC-04/3 Mesaj kapatılınca kendi kendine hareket (sol)",
         "Expected":  "kendi kendine hareket etmez",
         "Actual":  "(2,243) -\u003e (2,243)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (sol)",
+        "Case":  "TC-04/4 Kapatıp tuşa basınca oyun devam etmemeli (sol)",
         "Expected":  "hareket yok, oyun devam etmez",
-        "Actual":  "hareket=True (2,243) -\u003e (2,233) Â· yeni mesaj: \u0027You Lost\u0027",
+        "Actual":  "hareket=True (2,243) -\u003e (2,233) · yeni mesaj: \u0027You Lost\u0027",
         "Verdict":  "FAIL",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (ust)",
-        "Expected":  "You Lost mesajÄ±",
+        "Case":  "TC-04/1 Duvar çarpışması (ust)",
+        "Expected":  "You Lost mesajı",
         "Actual":  "\u0027You Lost\u0027",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (ust)",
-        "Expected":  "yÄ±lan konumu sabit",
+        "Case":  "TC-04/2 Çarpışma sonrası durma (ust)",
+        "Expected":  "yılan konumu sabit",
         "Actual":  "(322,13) -\u003e (322,13)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (ust)",
+        "Case":  "TC-04/3 Mesaj kapatılınca kendi kendine hareket (ust)",
         "Expected":  "kendi kendine hareket etmez",
         "Actual":  "(322,13) -\u003e (322,13)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (ust)",
+        "Case":  "TC-04/4 Kapatıp tuşa basınca oyun devam etmemeli (ust)",
         "Expected":  "hareket yok, oyun devam etmez",
-        "Actual":  "hareket=True (322,13) -\u003e (332,13) Â· yeni mesaj: \u0027You Lost\u0027",
+        "Actual":  "hareket=True (322,13) -\u003e (332,13) · yeni mesaj: \u0027You Lost\u0027",
         "Verdict":  "FAIL",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (alt)",
-        "Expected":  "You Lost mesajÄ±",
+        "Case":  "TC-04/1 Duvar çarpışması (alt)",
+        "Expected":  "You Lost mesajı",
         "Actual":  "\u0027You Lost\u0027",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (alt)",
-        "Expected":  "yÄ±lan konumu sabit",
+        "Case":  "TC-04/2 Çarpışma sonrası durma (alt)",
+        "Expected":  "yılan konumu sabit",
         "Actual":  "(322,463) -\u003e (322,463)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (alt)",
+        "Case":  "TC-04/3 Mesaj kapatılınca kendi kendine hareket (alt)",
         "Expected":  "kendi kendine hareket etmez",
         "Actual":  "(322,463) -\u003e (322,463)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (alt)",
+        "Case":  "TC-04/4 Kapatıp tuşa basınca oyun devam etmemeli (alt)",
         "Expected":  "hareket yok, oyun devam etmez",
-        "Actual":  "hareket=True (322,463) -\u003e (332,463) Â· yeni mesaj: \u0027You Lost\u0027",
+        "Actual":  "hareket=True (322,463) -\u003e (332,463) · yeni mesaj: \u0027You Lost\u0027",
         "Verdict":  "FAIL",
         "Note":  ""
     },
     {
-        "Case":  "TC-04/5 DÃ¶rt duvar",
-        "Expected":  "4/4 duvarda You Lost + durma; kapatÄ±p tuÅŸa basÄ±nca devam etmemeli",
-        "Actual":  "mesaj+durma=4/4 Â· kapatÄ±p tuÅŸa basÄ±nca devam=4/4",
+        "Case":  "TC-04/5 Dört duvar",
+        "Expected":  "4/4 duvarda You Lost + durma; kapatıp tuşa basınca devam etmemeli",
+        "Actual":  "mesaj+durma=4/4 · kapatıp tuşa basınca devam=4/4",
         "Verdict":  "FAIL",
         "Note":  ""
     }
