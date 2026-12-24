@@ -158,8 +158,14 @@
         if (error && error.name === 'AbortError') {
           throw new AppError('Analiz zaman aşımına uğradı. Daha küçük bir görsel dene.', ErrorCodes.TIMEOUT);
         }
-        // Ağ hataları olduğu gibi (ör. "Network error") korunur.
-        throw error;
+        if (error instanceof AppError) throw error;
+        // Tarayıcının ham ağ hatası ("Failed to fetch", "NetworkError...")
+        // kullanıcıya gösterilmez; tek ve yeniden denemeyi öneren Türkçe
+        // mesaja dönüştürülür. HTTP hata gövdeleri (payload.error) etkilenmez.
+        throw new AppError(
+          'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.',
+          ErrorCodes.NETWORK
+        );
       } finally {
         if (timer !== null && typeof root.clearTimeout === 'function') root.clearTimeout(timer);
       }

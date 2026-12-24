@@ -1,0 +1,148 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "fixture": "fruits_copied.jpg",
+  "api": {
+    "analysis_size": {
+      "width": 512,
+      "height": 480
+    },
+    "forgery": {
+      "status": "suspicious",
+      "regions": 1
+    },
+    "copy_move": {
+      "status": "suspected",
+      "regions": 2
+    }
+  },
+  "golden": {
+    "forgery_boxes": 2,
+    "copy_move_boxes": 2,
+    "total_pairs": 2,
+    "total_boxes": 4
+  },
+  "ui": {
+    "summary_metric": {
+      "label": "content_copyORB kutu",
+      "value": "4",
+      "hint": "iki yöntemin toplamı · 2+2"
+    },
+    "panel_tables": [
+      {
+        "Durum": "şüpheli",
+        "Özellik noktası": "2367",
+        "Aday eşleşme": "120",
+        "Tutarlı eşleşme": "110",
+        "Bölge çifti": "1",
+        "Çizilen kutu": "2"
+      },
+      {
+        "Durum": "şüpheli",
+        "Aday eşleşme": "257",
+        "Tutarlı eşleşme": "248",
+        "Bölge çifti": "1",
+        "Çizilen kutu": "2"
+      },
+      {
+        "Öznitelik ORB kutusu": "2",
+        "Kopyala-taşı ORB kutusu": "2",
+        "Toplam bölge çifti": "2",
+        "Toplam çizilen kutu": "4"
+      }
+    ],
+    "details": {
+      "forgery": {
+        "Durum": "şüpheli",
+        "Özellik noktası": "2367",
+        "Aday eşleşme": "120",
+        "Tutarlı eşleşme": "110",
+        "Bölge çifti": "1",
+        "Çizilen kutu": "2"
+      },
+      "copy_move": {
+        "Durum": "şüpheli",
+        "Aday eşleşme": "257",
+        "Tutarlı eşleşme": "248",
+        "Bölge çifti": "1",
+        "Çizilen kutu": "2"
+      },
+      "total": {
+        "Öznitelik ORB kutusu": "2",
+        "Kopyala-taşı ORB kutusu": "2",
+        "Toplam bölge çifti": "2",
+        "Toplam çizilen kutu": "4"
+      }
+    },
+    "drawn_boxes": [
+      {
+        "title": "Öznitelik ORB · kaynak kutu",
+        "data_index": "1",
+        "left": 3.125,
+        "top": 60.417,
+        "width": 16.602,
+        "height": 19.792
+      },
+      {
+        "title": "Öznitelik ORB · hedef kutu",
+        "data_index": "2",
+        "left": 72.461,
+        "top": 3.125,
+        "width": 16.602,
+        "height": 19.792
+      },
+      {
+        "title": "Kopyala-taşı ORB · kaynak bölge",
+        "data_index": "3",
+        "left": 3.711,
+        "top": 61.25,
+        "width": 18.359,
+        "height": 21.458
+      },
+      {
+        "title": "Kopyala-taşı ORB · hedef bölge",
+        "data_index": "4",
+        "left": 73.047,
+        "top": 3.958,
+        "width": 18.359,
+        "height": 21.458
+      }
+    ],
+    "expected_boxes": [
+      {
+        "title": "Öznitelik ORB · kaynak kutu",
+        "left": 3.125,
+        "top": 60.417,
+        "width": 16.602,
+        "height": 19.792
+      },
+      {
+        "title": "Öznitelik ORB · hedef kutu",
+        "left": 72.461,
+        "top": 3.125,
+        "width": 16.602,
+        "height": 19.792
+      },
+      {
+        "title": "Kopyala-taşı ORB · kaynak bölge",
+        "left": 3.711,
+        "top": 61.25,
+        "width": 18.359,
+        "height": 21.458
+      },
+      {
+        "title": "Kopyala-taşı ORB · hedef bölge",
+        "left": 73.047,
+        "top": 3.958,
+        "width": 18.359,
+        "height": 21.458
+      }
+    ],
+    "akaze_referenced": false
+  },
+  "screenshot": "docs/evidence/gorsel-iz/orb/orb-desktop-1440-copied.png",
+  "panel_screenshot": "docs/evidence/gorsel-iz/orb/orb-panel-desktop-1440-copied.png",
+  "result": "pass"
+}

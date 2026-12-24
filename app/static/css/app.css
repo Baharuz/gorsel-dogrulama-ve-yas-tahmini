@@ -25,7 +25,7 @@ md-icon { --md-icon-size: 20px; flex-shrink: 0; }
 
 /* Material Web yüklenmeden önce özel elemanlar görünmez kalmasın */
 :not(:defined) { visibility: hidden; }
-md-icon:not(:defined) { visibility: visible; font-family: 'Material Symbols Outlined'; font-size: 20px; }
+md-icon:not(:defined) { visibility: visible; font-family: 'Material Symbols Outlined', sans-serif; font-size: 20px; }
 
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;

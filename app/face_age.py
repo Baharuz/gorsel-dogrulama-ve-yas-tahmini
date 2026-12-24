@@ -88,11 +88,30 @@ def get_age_model():
     return session
 
 
-def estimate_age(rgb_image, bbox):
-    """Belirtilen yüz bölgesi için yaş aralığı tahmin eder."""
+def _validate_face_box(bbox, width, height):
+    """Sonlu, pozitif ve görüntüyle kesişen kutu sınırlarını döner."""
 
-    x, y, w, h = bbox
-    height, width = rgb_image.shape[:2]
+    if bbox is None:
+        raise ValueError("Yüz bölgesi koordinatları yok.")
+
+    try:
+        values = [float(value) for value in bbox]
+    except (TypeError, ValueError):
+        raise ValueError("Yüz bölgesi koordinatları sayısal değil.") from None
+
+    if len(values) != 4:
+        raise ValueError("Yüz bölgesi dört koordinat içermeli.")
+    if not all(np.isfinite(values)):
+        raise ValueError("Yüz bölgesi koordinatları sonlu değil.")
+
+    x, y, w, h = (int(value) for value in values)
+
+    if w <= 0 or h <= 0:
+        raise ValueError("Yüz bölgesi genişliği ve yüksekliği pozitif olmalı.")
+
+    # Ham kutu görüntüyle kesişmeli; padding dışarıdaki kutuyu içeri çekmemeli.
+    if x >= width or y >= height or x + w <= 0 or y + h <= 0:
+        raise ValueError("Yüz bölgesi görüntüyle kesişmiyor.")
 
     padding = int(max(w, h) * 0.2)
 
@@ -101,10 +120,29 @@ def estimate_age(rgb_image, bbox):
     x2 = min(width, x + w + padding)
     y2 = min(height, y + h + padding)
 
+    if x2 <= x1 or y2 <= y1:
+        raise ValueError("Yüz bölgesi görüntüyle kesişmiyor.")
+
+    return x1, y1, x2, y2
+
+
+def estimate_age(rgb_image, bbox):
+    """Belirtilen yüz bölgesi için yaş aralığı tahmin eder."""
+
+    if not isinstance(rgb_image, np.ndarray) or rgb_image.ndim < 2:
+        raise ValueError("Yaş tahmini için sayısal görüntü gerekli.")
+    if not np.issubdtype(rgb_image.dtype, np.number):
+        raise ValueError("Görüntü piksel değerleri sayısal değil.")
+
+    height, width = rgb_image.shape[:2]
+    x1, y1, x2, y2 = _validate_face_box(bbox, width, height)
+
     face_crop = rgb_image[y1:y2, x1:x2]
 
     if face_crop.size == 0:
         raise ValueError("Yüz bölgesi boş.")
+    if not np.all(np.isfinite(face_crop)):
+        raise ValueError("Yüz bölgesi piksel değerleri sonlu değil.")
 
     face_crop = cv2.resize(
         face_crop,
@@ -137,7 +175,10 @@ def estimate_age(rgb_image, bbox):
         {input_name: image}
     )
 
-    logits = outputs[0][0]
+    logits = np.asarray(outputs[0][0], dtype=np.float64)
+
+    if not np.all(np.isfinite(logits)):
+        raise ValueError("FairFace logitleri sonlu değil.")
 
     probabilities = np.exp(logits - np.max(logits))
     probabilities /= probabilities.sum()
@@ -154,16 +195,30 @@ def estimate_age(rgb_image, bbox):
 
 
 def _describe_face(face, rgb_array, face_id):
-    if not np.all(np.isfinite(face[:4])):
+    try:
+        coordinates = [float(value) for value in face[:4]]
+        confidence = float(face[-1])
+    except (TypeError, ValueError, IndexError):
         return None
-    x, y, w, h = map(int, face[:4])
+    if len(coordinates) != 4 or not all(np.isfinite(coordinates)):
+        return None
+    if not np.isfinite(confidence):
+        return None
+
+    x, y, w, h = (int(value) for value in coordinates)
     if w <= 0 or h <= 0:
+        return None
+    if not 0.0 <= confidence <= 1.0:
+        return None
+
+    height, width = rgb_array.shape[:2]
+    if x >= width or y >= height or x + w <= 0 or y + h <= 0:
         return None
 
     face_info = {
         "id": face_id,
         "bbox": [x, y, w, h],
-        "confidence": round(float(face[-1]), 4),
+        "confidence": round(confidence, 4),
         "age": None,
         "age_confidence": None,
         "age_status": "pending"

@@ -57,11 +57,11 @@ GENERATION_PARAMETERS = re.compile(
 # özniteliği/değeri kanıttır. Düz açıklama metninde geçen kaynak türü adı
 # kanıt sayılmaz. composite ve trained ayrı işaretlerdir.
 DIGITAL_SOURCE_TYPE_COMPOSITE = re.compile(
-    r'digitalsourcetype\s*[/:=\s]\s*"?[^"\s]*?compositewith(?:trained)?algorithmicmedia',
+    r'digitalsourcetype(?:\s*[/:=]\s*|\s+)"?[^"\s]*?compositewith(?:trained)?algorithmicmedia',
     re.IGNORECASE,
 )
 DIGITAL_SOURCE_TYPE_TRAINED = re.compile(
-    r'digitalsourcetype\s*[/:=\s]\s*"?[^"\s]*?trainedalgorithmicmedia',
+    r'digitalsourcetype(?:\s*[/:=]\s*|\s+)"?[^"\s]*?trainedalgorithmicmedia',
     re.IGNORECASE,
 )
 

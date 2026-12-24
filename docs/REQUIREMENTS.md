@@ -2,28 +2,53 @@
 
 Güncel kaynak “Proje II (1).docx” için [şartname ve kabul ölçütleri](PROJE_II_SARTNAME.md) hazırlandı. Bu dosyadaki önceki sürüm tablosu tarihsel kayıt olarak korunur. Ek oyunlar ve TestBird, yeni belgede yer almıyor.
 
+## Proje ekibi
+
+- Bahar Uz (`242802048`)
+- Haktan Tekinel (`242802031`)
+- Selen Ülke (`242802027`)
+- Sümeyye Karabulut (`2628002009`)
+
 ## Güncel US2 kapsamı
 
 Görsel içindeki kopyalanmış bölgeler ORB ile aranır. API, `forgery` ve `copy_move` sonuçlarını döndürür. Önceki sürümdeki ikinci algılayıcı ve `akaze` alanı kaldırıldı.
 
+## Güncel test ve kapsam durumu — 24 Aralık 2026
+
+- **Beyaz kutu:** 7 aile (WB01–WB07), üç dosyada 36 test; 36 geçti, 0 atlandı, 0 hata.
+- **Tam paket:** 112 test; 112 geçti, 0 atlandı, 0 hata.
+- **Kapsam (Coverage.py 7.18.0, `--branch --source=app,person_detector`, ayrı süreçler):**
+  beyaz kutu 1016/1709 satır (%59,45), 187/446 dal (%41,93), birleşik **%55,82**;
+  tam paket 1473/1709 satır (%86,19), 321/446 dal (%71,97), birleşik **%83,25**.
+- **Payda:** önceki `develop2` 1a9401c ölçümünde 1647 satır / 406 daldı; aradaki tek Python
+  kaynak değişiklikleri NaN/±inf koruması ve ham kutu kesişimi/güven aralığı düzeltmesi
+  (`app/face_age.py`, `app/ai_forensics.py`) paydayı +62 satır / +40 dal artırdı. Test dosyaları kapsama girmez.
+- **Eski "%89" değeri:** 6 Aralık 2026'daki 9 dosyalı ölçümün (43 geçti, 2 atlandı)
+  yalnız **satır** oranıdır (484/545 = %88,81); birleşik oran %87,81'dir ve güncel değildir.
+- **US3:** iç test sonuçları bağımsız doğruluk ölçümü değildir; skor yorumu
+  [US3 skor denetiminde](US3_SKOR_DENETIMI.md) yer alır.
+- Ayrıntılar ve gerçek model sınırları [beyaz kutu belgesinde](WHITE_BOX_TESTS.md).
+- STD TC08/TC10 ve Edge tarayıcı kabulü bu belgede sonuçlandırılmamıştır.
+
 ## 22 Aralık tarihli önceki sürüm
 
-Durum sütunu 22 Aralık 2026'da `main` dalında çalıştırılan testlerle doğrulanmıştır: 45 test geçiyor, satır ve dal kapsamı %89, dört modül de (iki AI algoritması, kişi sayımı, yaş tahmini) arayüzde çalışır durumda. Ek uygulamalardan Amiral Battı yalnızca `dev` dalında bulunmaktadır.
+Durum sütunu 22 Aralık 2026'da `main` dalında çalıştırılan testlerle doğrulanmıştır: 45 test çalıştı, 43 geçti, 2 atlandı; o tarihteki kapsam 484/545 satır (%88,81), 114/136 dal (%83,82),
+birleşik %87,81'dir. Belgelerde geçen "%89" yalnız satır oranıdır. Dört modül de (iki AI algoritması, kişi sayımı, yaş tahmini) arayüzde çalışır durumda. Ek uygulamalardan Amiral Battı yalnızca `dev` dalında bulunmaktadır. Güncel sayılar yukarıdaki bölümdedir.
 
 | İster | Puan | Mevcut durum | Sonraki kabul ölçütü |
 |---|---:|---|---|
 | US1 — GIF, JPEG vb. dosya girişi | 10 | **Tamamlandı.** JPEG/PNG/GIF kabulü, EXIF yönü düzeltme, 10 MB / 20 MP sınırı, bozuk ve desteklenmeyen dosya hataları. 11 otomatik test geçiyor | Doğrulandı |
-| US2 — SIFT/SURF/AKAZE/ORB ile sahtecilik tespiti | 10 | **Tamamlandı.** ORB ve AKAZE birlikte çalışıyor; şüpheli eşleşmeler görselleştiriliyor. Gerçek ve değiştirilmiş fotoğraflarla dört kanıt testi geçiyor ([kanıtlar](evidence/)) | Doğrulandı |
-| US3 — En az iki AI algoritmasıyla sahtecilik tespiti | 10 | **Tamamlandı.** 2D FFT + renk histogramı ile %81,33, gürültü kalıntısı + RF ile %82,50 doğruluk (600 görsel, ROC-AUC 0,89–0,91). İki model web API ve arayüzüne entegre, modül kapsamı %100 ([ayrıntı](AI_FORENSICS.md)) | Doğrulandı |
+| US2 — SIFT/SURF/AKAZE/ORB ile sahtecilik tespiti | 10 | **Tamamlandı.** Yalnız ORB çalışıyor; ikinci algılayıcı ve AKAZE kaldırıldı (22 Aralık 2026 durumu). Şüpheli eşleşmeler görselleştiriliyor. Gerçek ve değiştirilmiş fotoğraflarla dört kanıt testi geçiyor ([kanıtlar](evidence/)) | Doğrulandı |
+| US3 — En az iki AI algoritmasıyla sahtecilik tespiti | 10 | **Tamamlandı.** 2D FFT + renk histogramı ile %81,33, gürültü kalıntısı + RF ile %82,50 doğruluk (600 görsel, ROC-AUC 0,89–0,91). İki model web API ve arayüzüne entegre ([ayrıntı](AI_FORENSICS.md)); skor yorumu [US3 denetiminde](US3_SKOR_DENETIMI.md) | Doğrulandı |
 | US4 — Dosya yapısında AI etiketi incelemesi | 10 | **Tamamlandı (C2PA hariç).** EXIF/XMP metin taraması, altı otomatik test | C2PA imza doğrulaması kapsam dışı |
 | US5 — Kişi sayımı | 10 | **Tamamlandı.** YOLOv8n entegrasyonu, kişi–yüz ayrımı, kişisiz görselde sıfır sayımı; yedi otomatik test geçiyor | Doğrulandı |
-| US6 — Kişilerin yaş tahmini | 10 | **Tamamlandı.** YuNet + FairFace; yüz bulunamayan ve model hatası durumları test edildi. Gerçek modelle uçtan uca kapsam %60, geliştirilebilir | Gerçek fotoğrafla uçtan uca test eklenmeli |
+| US6 — Kişilerin yaş tahmini | 10 | **Tamamlandı.** YuNet + FairFace; yüz bulunamayan, model hatası ve NaN/±inf durumları test edildi. Gerçek modellerle zidane.jpg ve bus.jpg üzerinde beyaz kutu testi var (WB06); yaş doğruluğu ölçülmedi | Gerçek fotoğrafla uçtan uca test eklenmeli |
 | Yazılım şartnamesi / sözleşme | 3 | **Yok** — panoda Todo (#4) | Kapsam, taraflar, kabul ölçütleri ve ekler |
 | TaskBoard | 2 | [GitHub Projects](https://github.com/users/Baharuz/projects/4) üzerinde 19 kart | [Görev dağılımı](#görev-dağılımı) ve teslim için güncel pano ekran görüntüsü |
 | UI/UX ve mimari | 2 | **Tamamlandı.** Masaüstü ve mobil kabul görüntüleri ([kabul](UI_ACCEPTANCE.md)) | Doğrulandı |
 | STD: en az beş test case | 3 | **Tamamlandı.** 17 test case ve sonuçları ([STD](TEST_CASES.md)) | Doğrulandı |
-| En az üç beyaz kutu testi | 5 | **Tamamlandı.** Yedi test (WB01–WB07); 45 test geçiyor, satır ve dal kapsamı %89 ([ayrıntı](WHITE_BOX_TESTS.md)) | Doğrulandı |
-| SonarQube / SourceMonitor | 5 | **Tamamlandı.** 1366 satır kod tarandı, **kalite kapısı OK**; 0 hata, 0 açık, 11 kod kokusu, %0 kopyalama, A dereceleri ([ayrıntı ve komutlar](SONARQUBE.md)) | Ekran görüntüleri `docs/evidence/sonarqube/` altına eklenmeli |
+| En az üç beyaz kutu testi | 5 | **Tamamlandı.** 7 aile (WB01–WB07), 36 beyaz kutu testi; tam paket 112 test. Beyaz kutu birleşik kapsam %55,82 (1016/1709 satır, 187/446 dal), tam paket %83,25 (1473/1709, 321/446); 24 Aralık 2026 ölçümü ([ayrıntı](WHITE_BOX_TESTS.md)) | Doğrulandı |
+| SonarQube / SourceMonitor | 5 | **Tamamlandı.** `develop2` üzerinde 24 Aralık 2026 taraması (SonarQube Community Build `26.12.0.136340`): 4105 `ncloc`, **Quality Gate PASSED (OK)**, %83,8 kapsam (yeni kod %82,9 ≥ %80,0), 0 hata, 0 kod kokusu, 0 açık, 0 güvenlik inceleme noktası, %0,0 kopyalama; 112 Python `unittest` ve 21 JS `node:test` (%88,03 JS satır kapsamı) geçti ([ayrıntı ve komutlar](SONARQUBE.md)) | Doğrulandı |
 | TestBird | 5 | Bu repoda uygulanmadı | Ekipten bir kişinin kabul e-postası / ekran görüntüsü |
 | Snake Game | 5 | Bu repoda uygulanmadı | Verilen VB kodu ve altı test case |
 | Amiral Battı | 5 | **`dev` dalında hazır** — socket tabanlı oyun ve test case ekleri; `main` dalına alınmadı | `dev` ile `main` birleştirilmeli |
@@ -49,7 +74,7 @@ Belgede ana özellikler 60, diğer belgeler/kalite 20 ve ek uygulamalar 20 puand
 ## Geliştirme sırası
 
 1. Dosya yükleme, doğrulama ve metadata incelemesi (bu sürüm).
-2. ORB veya AKAZE ile özellik eşleştirme ve manipülasyon incelemesi.
+2. ORB ile özellik eşleştirme ve manipülasyon incelemesi (AKAZE kaldırıldı).
 3. Kişi tespiti ve sayımı.
 4. Yaş tahmini ve kişiyle eşleştirme.
 5. İki AI sahtecilik yöntemi ve karşılaştırmalı değerlendirme.

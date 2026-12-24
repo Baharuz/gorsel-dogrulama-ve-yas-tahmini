@@ -13,6 +13,7 @@ aynı istekte paralel çalıştırılıp `comparison` alanında kendi tam sonuç
 from __future__ import annotations
 
 import io
+import math
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -51,7 +52,11 @@ def _analyze_detectra(data: bytes, model_path: Path) -> dict[str, Any]:
     tensor = np.transpose(pixels, (2, 0, 1))[None].astype(np.float32)
     session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
     logit = float(session.run(["logit"], {"pixel_values": tensor})[0][0, 0])
+    if not math.isfinite(logit):
+        raise ValueError("Detectra logiti sonlu değil.")
     probability = float(1 / (1 + np.exp(-np.clip(logit, -80, 80))))
+    if not math.isfinite(probability):
+        raise ValueError("Detectra olasılığı sonlu değil.")
     return {"status": "ok", "method": "Detectra v3 (ONNX)",
             "result": {"ai_probability": round(probability, 4),
                        "label": "ai_generated_suspect" if probability >= 0.65 else "natural_like",
@@ -184,14 +189,31 @@ def extract_spatial_residual_features(rgb_image: Image.Image) -> np.ndarray:
     return np.asarray(features, dtype=np.float64)
 
 
+def _finite_number(value: Any, label: str) -> float:
+    """Sayısal ve sonlu bir değeri float olarak döner; değilse ValueError."""
+    if value is None or isinstance(value, (str, bytes)):
+        raise ValueError(f"{label} sayısal değil: {value!r}")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{label} sayısal değil: {value!r}") from None
+    if not math.isfinite(number):
+        raise ValueError(f"{label} sonlu değil: {value!r}")
+    return number
+
+
 def _format_single_prediction(
     name: str,
     paradigm: str,
     ai_probability: float,
     threshold: float = 0.50,
 ) -> dict[str, Any]:
-    prob = float(np.clip(ai_probability, 0.0, 1.0))
-    is_ai = prob >= threshold
+    probability = _finite_number(ai_probability, "AI olasılığı")
+    threshold_value = _finite_number(threshold, "Karar eşiği")
+    if not 0.0 <= threshold_value <= 1.0:
+        raise ValueError(f"Karar eşiği 0–1 aralığında olmalı: {threshold!r}")
+    prob = float(np.clip(probability, 0.0, 1.0))
+    is_ai = prob >= threshold_value
     confidence = prob if is_ai else (1.0 - prob)
     return {
         "algorithm": name,
@@ -201,7 +223,7 @@ def _format_single_prediction(
         "ai_probability": round(prob, 4),
         "natural_probability": round(1.0 - prob, 4),
         "confidence": round(confidence, 4),
-        "threshold": threshold,
+        "threshold": threshold_value,
     }
 
 
@@ -282,6 +304,11 @@ def _analyze_trained_pair(
 
         spectral_prob = float(spectral_bundle["model"].predict_proba(spectral_vec)[0][1])
         spatial_prob = float(spatial_bundle["model"].predict_proba(spatial_vec)[0][1])
+
+        if not math.isfinite(spectral_prob):
+            raise ValueError("Frekans modeli sonlu olmayan olasılık üretti.")
+        if not math.isfinite(spatial_prob):
+            raise ValueError("Gürültü artığı modeli sonlu olmayan olasılık üretti.")
 
         spectral_thresh = float(spectral_bundle.get("threshold", 0.50))
         spatial_thresh = float(spatial_bundle.get("threshold", 0.50))

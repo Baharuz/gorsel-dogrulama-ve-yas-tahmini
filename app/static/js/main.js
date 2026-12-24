@@ -123,6 +123,10 @@
    * ------------------------------------------------------------------ */
   function showError(error) {
     var message = Utils.trim(Utils.text(error && error.message)) || 'Bilinmeyen hata.';
+    // Ham tarayıcı ağ hatası hiçbir katmanda kullanıcıya gösterilmez (TC10).
+    if (/failed to fetch|networkerror|network error|load failed|fetch failed/i.test(message)) {
+      message = 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.';
+    }
     store.set({ status: 'error', error: message });
     View.error(message);
     var resultEl = View.byId('result');
@@ -130,7 +134,7 @@
     if (error && error.code === NS.ErrorCodes.VALIDATION) {
       View.snackbar(message, 'warn');
     } else if (error && error.code === NS.ErrorCodes.NETWORK) {
-      View.snackbar('Sunucuya ulaşılamadı: ' + message, 'error');
+      View.snackbar(message, 'error');
     }
     return message;
   }
@@ -162,14 +166,10 @@
     View.clearError();
     View.setState('idle');
     releasePreview();
-    // Önceki analizin önizlemesi/katmanı yeni dosya seçilince temizlenir.
+    // Önceki analizin önizlemesi, katmanı ve panel içerikleri yeni dosya
+    // seçilince temizlenir; böylece tekrar analiz temiz yüzeyde çalışır (TC08).
     View.clearPreview();
-
-    var resultEl = View.byId('result');
-    if (resultEl) resultEl.hidden = true;
-
-    var details = View.byId('analysis-details');
-    if (details) details.hidden = true;
+    View.clearResults();
 
     if (!file) {
       View.clearPreview();
@@ -217,6 +217,7 @@
 
     View.setFileInfo(file);
     releasePreview();
+    View.clearResults();
     var url = createPreviewUrl(file);
     if (url) {
       objectUrl = url;

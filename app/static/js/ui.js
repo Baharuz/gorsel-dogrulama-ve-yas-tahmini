@@ -112,10 +112,10 @@
     if (!forgery) return 'Analiz alınamadı.';
     switch (forgery.status) {
       case 'suspicious':
-        return 'Kopyala-taşı şüphesi (' + Utils.num((forgery.regions || []).length, 0) + ' bölge)';
+        return 'Öznitelik eşleşmesi şüphesi (' + Utils.num((forgery.regions || []).length, 0) + ' bölge çifti)';
       case 'no_evidence':
       case 'no_copy_evidence':
-        return 'Kopyala-taşı işareti bulunmadı.';
+        return 'Öznitelik eşleşmesi bulunmadı.';
       case 'insufficient_features':
         return 'Yeterli özellik noktası bulunamadı.';
       case 'inconclusive':
@@ -132,9 +132,9 @@
     switch (module.status) {
       case 'suspected':
         var matches = Utils.firstOf(module.inlier_count, module.match_count, 0);
-        return 'kopyalanmış bölge şüphesi (' + Utils.num(matches, 0) + ' eşleşme)';
+        return 'kopyala-taşı şüphesi (' + Utils.num(matches, 0) + ' tutarlı eşleşme)';
       case 'no_evidence':
-        return 'kopyalanmış bölge işareti bulunmadı';
+        return 'kopyala-taşı işareti bulunmadı';
       case 'insufficient_features':
         return 'yeterli özellik noktası yok';
       case 'inconclusive':
@@ -465,41 +465,116 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Bölge toplama (kopyala-taşı, ORB)
+   * ORB bölgeleri — iki ayrı yöntem, tek türetme
+   *
+   * Backend iki bağımsız ORB hattı döndürür ve ikisi karıştırılmamalıdır:
+   *   forgery  → öznitelik eşleşmesi. regions[] içindeki her giriş
+   *              {source_box, target_box} çiftidir; yalnız
+   *              status='suspicious' iken bölge üretir.
+   *   copyMove → kopyala-taşı eşleşmesi. regions[] düz koordinat
+   *              listesidir ([kaynak, hedef]); yalnız
+   *              status='suspected' iken bölge üretir.
+   * Çizim, sayaçlar, özet ve ayrıntılar bu tek planı kullanır; kişi ve
+   * yüz kutuları hiçbir zaman ORB sayaçlarına karışmaz.
    * ------------------------------------------------------------------ */
-  function regionRects(report) {
-    var items = [];
+  var ORB_METHODS = [
+    {
+      key: 'forgery',
+      status: 'suspicious',
+      name: 'Öznitelik ORB',
+      title: 'Öznitelik eşleşmesi (ORB)',
+      candidateField: 'candidate_matches',
+      consistentField: 'consistent_matches',
+      sourceLabel: 'kaynak kutu',
+      targetLabel: 'hedef kutu'
+    },
+    {
+      key: 'copyMove',
+      status: 'suspected',
+      name: 'Kopyala-taşı ORB',
+      title: 'Kopyala-taşı eşleşmesi (ORB)',
+      candidateField: 'match_count',
+      consistentField: 'inlier_count',
+      sourceLabel: 'kaynak bölge',
+      targetLabel: 'hedef bölge'
+    }
+  ];
 
-    function pushRegion(region, kind, label) {
-      if (!region) return;
-      // forgery.py: {source_box, target_box} nesneleri
-      if (Utils.isObject(region) && (region.source_box || region.target_box)) {
-        var source = Geo.rect(region.source_box);
-        var target = Geo.rect(region.target_box);
-        if (source) items.push({ rect: source, kind: kind, label: label + ' kaynak' });
-        if (target) items.push({ rect: target, kind: kind, label: label + ' hedef' });
-        return;
+  function positiveRect(rect) {
+    return !!rect && isFinite(rect.x) && isFinite(rect.y) &&
+      isFinite(rect.w) && isFinite(rect.h) && rect.w > 0 && rect.h > 0;
+  }
+
+  function orbRegionBoxes(boxes, region, method, index) {
+    if (!region) return 0;
+    // forgery: {source_box, target_box}
+    if (Utils.isObject(region) && (region.source_box || region.target_box)) {
+      var source = Geo.rect(region.source_box);
+      var target = Geo.rect(region.target_box);
+      var pushed = 0;
+      if (positiveRect(source)) {
+        boxes.push({ rect: source, kind: 'orb', label: method.name + ' · ' + method.sourceLabel });
+        pushed += 1;
       }
-      var rect = Geo.rect(region);
-      if (rect && rect.w > 0 && rect.h > 0) items.push({ rect: rect, kind: kind, label: label });
+      if (positiveRect(target)) {
+        boxes.push({ rect: target, kind: 'orb', label: method.name + ' · ' + method.targetLabel });
+        pushed += 1;
+      }
+      return pushed;
     }
+    // copy_move: düz koordinatlar ([kaynak, hedef])
+    var rect = Geo.rect(region);
+    if (!positiveRect(rect)) return 0;
+    var role = index === 0 ? method.sourceLabel : (index === 1 ? method.targetLabel : 'bölge');
+    boxes.push({ rect: rect, kind: 'orb', label: method.name + ' · ' + role });
+    return 1;
+  }
 
-    var forgery = report.forgery;
-    if (forgery) {
-      Utils.arr(forgery.regions).forEach(function (region) {
-        pushRegion(region, 'orb', 'ORB');
-      });
-    }
+  function orbMethodPlan(report, method) {
+    var data = report || {};
+    var payload = Utils.isObject(data[method.key]) ? data[method.key] : null;
+    var active = !!payload && payload.status === method.status;
+    var regions = active ? Utils.arr(payload.regions) : [];
+    var boxes = [];
+    var skipped = 0;
 
-    var copyMove = report.copyMove;
-    if (copyMove && copyMove.status === 'suspected') {
-      Utils.arr(copyMove.regions).forEach(function (region) {
-        pushRegion(region, 'orb', 'ORB kopya');
-      });
-    }
+    regions.forEach(function (region, index) {
+      if (orbRegionBoxes(boxes, region, method, index) === 0) skipped += 1;
+    });
 
+    return {
+      method: method,
+      payload: payload,
+      active: active,
+      status: payload ? statusText(payload.status) : 'alınamadı',
+      pairs: Math.floor(boxes.length / 2),
+      boxes: boxes.length,
+      incomplete: boxes.length % 2,
+      skipped: skipped,
+      candidate: active ? Utils.num(payload[method.candidateField], 0) : 0,
+      consistent: active ? Utils.num(payload[method.consistentField], 0) : 0,
+      rects: boxes
+    };
+  }
 
-    return items;
+  function orbPlan(report) {
+    var methods = ORB_METHODS.map(function (method) {
+      return orbMethodPlan(report, method);
+    });
+    var rects = [];
+    var totalBoxes = 0;
+    var totalPairs = 0;
+    methods.forEach(function (item) {
+      rects = rects.concat(item.rects);
+      totalBoxes += item.boxes;
+      totalPairs += item.pairs;
+    });
+    return { methods: methods, rects: rects, totalBoxes: totalBoxes, totalPairs: totalPairs };
+  }
+
+  // Tek türetme: çizim, sayaçlar, özet ve ayrıntılar buradan beslenir.
+  function regionRects(report) {
+    return orbPlan(report).rects;
   }
 
   /* ------------------------------------------------------------------ *
@@ -836,8 +911,8 @@
     var pairs = [
       ['Görsel', [Utils.trim(Utils.text(image.format)) || 'Bilinmiyor', sizeText,
         Utils.formatBytes(image.bytes)].filter(Boolean).join(' · ')],
-      ['Özellik tabanlı sahtecilik', forgeryStatusText(report.forgery)],
-      ['Kopyala-taşı (ORB)', copyStatusText(report.copyMove)],
+      ['Öznitelik eşleşmesi (ORB)', forgeryStatusText(report.forgery)],
+      ['Kopyala-taşı eşleşmesi (ORB)', copyStatusText(report.copyMove)],
       ['Metadata işaretleri', metadataSummaryText(report.metadata)]
     ];
 
@@ -936,7 +1011,7 @@
 
   function renderCopyLegacy(report) {
     Dom.text(byId('copy-result'),
-      'ORB: ' + copyStatusText(report.copyMove));
+      'Kopyala-taşı ORB: ' + copyStatusText(report.copyMove));
 
     var canvas = byId('copy-canvas');
     if (!canvas) return;
@@ -1081,13 +1156,18 @@
 
     var previewEl = byId('preview');
     if (previewEl) {
-      if (report.preview) {
-        previewEl.src = report.preview;
-        Dom.attr(previewEl, 'src', report.preview);
-        previewEl.hidden = false;
-      } else {
-        previewEl.hidden = true;
-      }
+      /* Base64 önizleme yalnız #preview-img üzerinde tutulur; kapsayıcı
+       * elemanda eski src kalmaz (TC08). */
+      Dom.attr(previewEl, 'src', null);
+      previewEl.hidden = !report.preview;
+    }
+
+    var previewImageEl = byId('preview-img');
+    if (previewImageEl && report.preview &&
+        typeof previewImageEl.hasAttribute === 'function' &&
+        !previewImageEl.hasAttribute('src')) {
+      previewImageEl.src = report.preview;
+      Dom.attr(previewImageEl, 'src', report.preview);
     }
 
     var resultEl = byId('result');
@@ -1195,6 +1275,7 @@
     var peopleCount = peopleOk ? Utils.num(report.people.count, 0) : null;
     var facesOk = !!(faces && faces.status === 'ok');
     var faceCount = facesOk ? Utils.num(faces.count, faceItems.length) : null;
+    var orb = orbPlan(report);
 
     var metrics = Dom.el('div', { className: 'metrics' });
     Dom.append(metrics,
@@ -1210,9 +1291,9 @@
       metric('AI modeli', 'smart_toy',
         aiProbability(report.ai) === null ? '—' : Utils.formatPercent(aiProbability(report.ai)),
         report.ai && report.ai.status === 'ok' ? 'model skoru' : 'kullanılamıyor'),
-      metric('Kopya bölge', 'content_copy',
-        String(regionRects(report).length),
-        'ORB kutuları'),
+      metric('ORB kutu', 'content_copy',
+        String(orb.totalBoxes),
+        'iki yöntemin toplamı · ' + orb.methods[0].boxes + '+' + orb.methods[1].boxes),
       metric('Okunan alan', 'description',
         metaBrief.state === 'unavailable' || metaBrief.state === 'error' ? '—' : String(metaBrief.fields),
         metaBrief.state === 'error' ? 'okuma hatası'
@@ -1225,8 +1306,8 @@
 
     Dom.append(host, sectionTitle('Modül durumları'));
     Dom.append(host, kvTable([
-      kvRow('Özellik tabanlı sahtecilik', forgeryStatusText(report.forgery), report.forgery && report.forgery.note),
-      kvRow('Kopyala-taşı (ORB)', copyStatusText(report.copyMove)),
+      kvRow('Öznitelik eşleşmesi (ORB)', forgeryStatusText(report.forgery), report.forgery && report.forgery.note),
+      kvRow('Kopyala-taşı eşleşmesi (ORB)', copyStatusText(report.copyMove)),
       kvRow('AI modelleri', aiStatusText(report.ai)),
       kvRow('Kişi ve yüz sayısı', peopleFacesText(peopleCount, faceCount),
         'Kişi sayısı yüzlerden türetilmez: bir kişide birden çok yüz olabilir ya da yüz tespit edilemeyebilir.'),
@@ -1497,27 +1578,40 @@
     if (!host) return;
     Dom.clear(host);
 
-    var forgery = report.forgery;
-    Dom.append(host, sectionTitle('Özellik tabanlı sahtecilik (ORB)'));
-    Dom.append(host, kvTable([
-      kvRow('Durum', forgery ? statusText(forgery.status) : 'alınamadı'),
-      kvRow('Özellik noktası', String(Utils.num(forgery && forgery.keypoints, 0))),
-      kvRow('Aday eşleşme', String(Utils.num(forgery && forgery.candidate_matches, 0))),
-      kvRow('Tutarlı eşleşme', String(Utils.num(forgery && forgery.consistent_matches, 0))),
-      kvRow('Şüpheli bölge', String(Utils.arr(forgery && forgery.regions).length)),
-      kvRow('Not', Utils.trim(Utils.text(forgery && forgery.note)) || '—')
-    ]));
+    var plan = orbPlan(report);
+    var forgeryPlan = plan.methods[0];
+    var copyPlan = plan.methods[1];
 
-    Dom.append(host, sectionTitle('Kopyala-taşı eşleşmeleri'));
-    Dom.append(host, kvTable([
-      kvRow('ORB yöntemi', copyStatusText(report.copyMove)),
-      kvRow('ORB tutarlı eşleşme', String(Utils.num(report.copyMove && report.copyMove.inlier_count, 0))),
-      kvRow('Toplam kutu', String(regionRects(report).length))
-    ]));
+    plan.methods.forEach(function (item) {
+      Dom.append(host, sectionTitle(item.method.title));
 
-    if (report.copyMove && report.copyMove.message) {
-      Dom.append(host, callout(Utils.text(report.copyMove.message)));
-    }
+      var rows = [kvRow('Durum', item.status)];
+      if (item.method.key === 'forgery') {
+        rows.push(kvRow('Özellik noktası', String(Utils.num(item.payload && item.payload.keypoints, 0))));
+      }
+      rows.push(kvRow('Aday eşleşme', String(item.candidate)));
+      rows.push(kvRow('Tutarlı eşleşme', String(item.consistent)));
+      rows.push(kvRow('Bölge çifti', String(item.pairs)));
+      rows.push(kvRow('Çizilen kutu', String(item.boxes)));
+      Dom.append(host, kvTable(rows));
+
+      var note = Utils.trim(Utils.text(item.payload && (item.payload.note || item.payload.message)));
+      if (note) Dom.append(host, callout(note));
+      if (item.skipped) {
+        Dom.append(host, callout(item.skipped + ' bölge geçersiz koordinatlar nedeniyle çizilmedi.'));
+      }
+      if (item.incomplete) {
+        Dom.append(host, callout(item.incomplete + ' kutu kaynak/hedef çiftini tamamlamadığı için çift sayılmadı.'));
+      }
+    });
+
+    Dom.append(host, sectionTitle('Toplam (iki yöntemin toplamı)'));
+    Dom.append(host, kvTable([
+      kvRow('Öznitelik ORB kutusu', String(forgeryPlan.boxes)),
+      kvRow('Kopyala-taşı ORB kutusu', String(copyPlan.boxes)),
+      kvRow('Toplam bölge çifti', String(plan.totalPairs)),
+      kvRow('Toplam çizilen kutu', String(plan.totalBoxes))
+    ]));
   }
 
   /* ------------------------------------------------------------------ *
@@ -1548,22 +1642,34 @@
     var result = ai && ai.status === 'ok' && Utils.isObject(ai.result) ? ai.result : null;
     var meta = report.metadata || {};
     var aiMetadata = report.aiMetadata;
+    var orb = orbPlan(report);
     var groups = 0;
 
     groups += fillGroup('detail-forgery', 'detail-forgery-rows', 'detail-forgery-note', [
-      kvRow('Durum', report.forgery ? statusText(report.forgery.status) : 'alınamadı'),
+      kvRow('Durum', orb.methods[0].status),
       kvRow('Özellik noktası', String(Utils.num(report.forgery && report.forgery.keypoints, 0))),
-      kvRow('Aday eşleşme', String(Utils.num(report.forgery && report.forgery.candidate_matches, 0))),
-      kvRow('Tutarlı eşleşme', String(Utils.num(report.forgery && report.forgery.consistent_matches, 0))),
-      kvRow('Şüpheli bölge', String(Utils.arr(report.forgery && report.forgery.regions).length))
+      kvRow('Aday eşleşme', String(orb.methods[0].candidate)),
+      kvRow('Tutarlı eşleşme', String(orb.methods[0].consistent)),
+      kvRow('Bölge çifti', String(orb.methods[0].pairs)),
+      kvRow('Çizilen kutu', String(orb.methods[0].boxes))
     ], report.forgery && report.forgery.note);
 
     groups += fillGroup('detail-copy-move', 'detail-copy-move-rows', 'detail-copy-move-note', [
-      kvRow('ORB durumu', copyStatusText(report.copyMove)),
-      kvRow('ORB eşleşme', String(Utils.num(report.copyMove && report.copyMove.inlier_count, 0))),
-      kvRow('ORB bölge', String(Utils.arr(report.copyMove && report.copyMove.regions).length)),
-      kvRow('Çizilen kutu', String(regionRects(report).length), 'önizleme katmanında ölçeklenir')
+      kvRow('Durum', orb.methods[1].status),
+      kvRow('Aday eşleşme', String(orb.methods[1].candidate)),
+      kvRow('Tutarlı eşleşme', String(orb.methods[1].consistent)),
+      kvRow('Bölge çifti', String(orb.methods[1].pairs)),
+      kvRow('Çizilen kutu', String(orb.methods[1].boxes), 'önizleme katmanında ölçeklenir')
     ], report.copyMove && report.copyMove.message);
+
+    var orbTotalRows = !(report.forgery || report.copyMove) ? [] : [
+      kvRow('Öznitelik ORB kutusu', String(orb.methods[0].boxes)),
+      kvRow('Kopyala-taşı ORB kutusu', String(orb.methods[1].boxes)),
+      kvRow('Toplam bölge çifti', String(orb.totalPairs)),
+      kvRow('Toplam çizilen kutu', String(orb.totalBoxes))
+    ];
+    groups += fillGroup('detail-orb-total', 'detail-orb-total-rows', 'detail-orb-total-note', orbTotalRows,
+      orbTotalRows.length ? 'Kişi ve yüz kutuları bu toplama dahil değildir.' : '');
 
     var modelRows = [
       kvRow('Yöntem', Utils.trim(Utils.text(ai && ai.method)) || '—'),
@@ -1927,7 +2033,11 @@
         image.src = url;
         Dom.attr(image, 'src', url);
       }
-      if (preview) preview.hidden = !url;
+      if (preview) {
+        /* Kapsayıcıda eski base64 src kalmamalı (TC08). */
+        Dom.attr(preview, 'src', null);
+        preview.hidden = !url;
+      }
       var empty = byId('dz-empty');
       if (empty) empty.hidden = !!url;
       return View;
@@ -1935,7 +2045,10 @@
 
     clearPreview: function () {
       var preview = byId('preview');
-      if (preview) preview.hidden = true;
+      if (preview) {
+        Dom.attr(preview, 'src', null);
+        preview.hidden = true;
+      }
       var image = byId('preview-img');
       if (image) Dom.attr(image, 'src', null);
       var overlay = byId('overlay');
@@ -1943,15 +2056,8 @@
       return View;
     },
 
-    reset: function () {
-      View.clearPreview();
-      View.clearError();
-      var meta = byId('file-meta');
-      if (meta) meta.hidden = true;
-      var empty = byId('dz-empty');
-      if (empty) empty.hidden = false;
-      var controls = byId('overlay-controls');
-      if (controls) controls.hidden = true;
+    /* Son analizden kalan tüm sonuç yüzeylerini temizler (TC08). */
+    clearResults: function () {
       var details = byId('analysis-details');
       if (details) details.hidden = true;
       ['panel-summary', 'panel-file', 'panel-faces', 'panel-ai', 'panel-orb'].forEach(function (id) {
@@ -1966,6 +2072,19 @@
       Dom.clear(byId('facts'));
       var resultEl = byId('result');
       if (resultEl) resultEl.hidden = true;
+      return View;
+    },
+
+    reset: function () {
+      View.clearPreview();
+      View.clearError();
+      var meta = byId('file-meta');
+      if (meta) meta.hidden = true;
+      var empty = byId('dz-empty');
+      if (empty) empty.hidden = false;
+      var controls = byId('overlay-controls');
+      if (controls) controls.hidden = true;
+      View.clearResults();
       View.selectTab(0);
       View.setState('idle');
       View.announce('Yeni görsel bekleniyor.');

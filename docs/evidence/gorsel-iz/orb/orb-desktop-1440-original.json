@@ -1,0 +1,86 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "fixture": "fruits_original.jpg",
+  "api": {
+    "analysis_size": {
+      "width": 512,
+      "height": 480
+    },
+    "forgery": {
+      "status": "no_copy_evidence",
+      "regions": 0
+    },
+    "copy_move": {
+      "status": "no_evidence",
+      "regions": 0
+    }
+  },
+  "golden": {
+    "forgery_boxes": 0,
+    "copy_move_boxes": 0,
+    "total_pairs": 0,
+    "total_boxes": 0
+  },
+  "ui": {
+    "summary_metric": {
+      "label": "content_copyORB kutu",
+      "value": "0",
+      "hint": "iki yöntemin toplamı · 0+0"
+    },
+    "panel_tables": [
+      {
+        "Durum": "işaret yok",
+        "Özellik noktası": "2314",
+        "Aday eşleşme": "0",
+        "Tutarlı eşleşme": "0",
+        "Bölge çifti": "0",
+        "Çizilen kutu": "0"
+      },
+      {
+        "Durum": "işaret yok",
+        "Aday eşleşme": "0",
+        "Tutarlı eşleşme": "0",
+        "Bölge çifti": "0",
+        "Çizilen kutu": "0"
+      },
+      {
+        "Öznitelik ORB kutusu": "0",
+        "Kopyala-taşı ORB kutusu": "0",
+        "Toplam bölge çifti": "0",
+        "Toplam çizilen kutu": "0"
+      }
+    ],
+    "details": {
+      "forgery": {
+        "Durum": "işaret yok",
+        "Özellik noktası": "2314",
+        "Aday eşleşme": "0",
+        "Tutarlı eşleşme": "0",
+        "Bölge çifti": "0",
+        "Çizilen kutu": "0"
+      },
+      "copy_move": {
+        "Durum": "işaret yok",
+        "Aday eşleşme": "0",
+        "Tutarlı eşleşme": "0",
+        "Bölge çifti": "0",
+        "Çizilen kutu": "0"
+      },
+      "total": {
+        "Öznitelik ORB kutusu": "0",
+        "Kopyala-taşı ORB kutusu": "0",
+        "Toplam bölge çifti": "0",
+        "Toplam çizilen kutu": "0"
+      }
+    },
+    "drawn_boxes": [],
+    "expected_boxes": [],
+    "akaze_referenced": false
+  },
+  "screenshot": "docs/evidence/gorsel-iz/orb/orb-desktop-1440-original.png",
+  "panel_screenshot": "docs/evidence/gorsel-iz/orb/orb-panel-desktop-1440-original.png",
+  "result": "pass"
+}

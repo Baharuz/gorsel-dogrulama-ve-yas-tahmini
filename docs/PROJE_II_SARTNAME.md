@@ -2,7 +2,14 @@
 
 **Taslak · 24 Aralık 2026 · develop2**
 
-Bu metin, “Proje II (1).docx” kapsamındaki teknik teslimi tanımlar. Teslim eden proje ekibi ve kabul eden ders sorumlusu adları ile onay tarihleri henüz kaydedilmedi. Metin imzalanmış bir sözleşme değildir.
+Bu metin, “Proje II (1).docx” kapsamındaki teknik teslimi tanımlar. Teslim eden proje ekibi aşağıda listelenmiştir; kabul eden ders sorumlusu adı ile onay tarihleri henüz kaydedilmedi. Metin imzalanmış bir sözleşme değildir.
+
+## Proje ekibi
+
+- Bahar Uz (`242802048`)
+- Haktan Tekinel (`242802031`)
+- Selen Ülke (`242802027`)
+- Sümeyye Karabulut (`2628002009`)
 
 ## Teslim ve sorumluluklar
 
@@ -29,9 +36,9 @@ Görseller yalnızca yerel analiz sunucusuna gönderilir. Uygulama kalıcı gör
 2. [Görev panosu](https://github.com/users/Baharuz/projects/4) ve [ister takibi](REQUIREMENTS.md)
 3. [STD test senaryoları](TEST_CASES.md), [beyaz kutu testleri](WHITE_BOX_TESTS.md) ve [otomatik testler](../tests/)
 4. [Referans ekranları](evidence/gorsel-iz/reference/), [uygulama ekranları ve ölçümler](evidence/gorsel-iz/application/)
-5. [SonarQube kayıtları](SONARQUBE.md). Önceki sürümün ölçümleri güncel dalın kalite sonucu olarak kullanılmamalıdır.
+5. [SonarQube kayıtları](SONARQUBE.md): `develop2` dalında 24 Aralık 2026 tarihli tarama doğrulandı (Quality Gate **PASSED / OK**, %83,8 kapsam, 0 hata, 0 kod kokusu, 0 açık, 0 güvenlik inceleme noktası, %0,0 kopyalama, 4105 `ncloc`).
 
 | Onay | Ad ve tarih | Karar ve varsa açık maddeler |
 | --- | --- | --- |
-| Teslim eden | Bekleniyor | Bekleniyor |
+| Teslim eden | Bahar Uz, Haktan Tekinel, Selen Ülke, Sümeyye Karabulut — Tarih bekleniyor | Teknik teslim ve doğrulama kanıtları hazır |
 | Kabul eden | Bekleniyor | Bekleniyor |

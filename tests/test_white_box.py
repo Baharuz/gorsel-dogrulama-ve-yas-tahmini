@@ -1,4 +1,5 @@
 """White-box tests: explicit branch paths, independent of model weights."""
+import base64
 import unittest
 import io
 import tempfile
@@ -18,6 +19,10 @@ class WhiteBoxTests(unittest.TestCase):
         cases = [
             (b'ASCII\x00\x00\x00ComfyUI', 'ComfyUI'),
             (b'UNICODE\x00' + 'Midjourney'.encode('utf-16'), 'Midjourney'),
+            (b'UNICODE\x00' + 'Işık'.encode('utf-16-be'), 'Işık'),
+            (b'UNICODE\x00' + 'Işık'.encode('utf-16-le'), 'Işık'),
+            (b'JIS' + bytes(5) + '写真'.encode('shift_jis'), '写真'),
+            (bytes(8) + 'Örnek'.encode('utf-8'), 'Örnek'),
             (b'ordinary\x00', 'ordinary'),
             (42, '42'),
         ]
@@ -33,10 +38,16 @@ class WhiteBoxTests(unittest.TestCase):
         self.assertEqual(result['status'], 'indicator_found')
         self.assertEqual(result['matches'], ['comfyui'])
         self.assertEqual(len(result['evidence']), 1)
+        evidence = result['evidence'][0]
+        self.assertEqual(evidence['field'], 'Software')
+        self.assertEqual(evidence['marker'], 'comfyui')
+        self.assertEqual(evidence['excerpt'], 'COMFYUI')
+        self.assertEqual(fields['description'], 'notcomfyui')
         self.assertNotIn('icc_profile', fields)
         image.info.clear()
         _, result = inspect_metadata(image)
         self.assertEqual(result['status'], 'no_indicator_found')
+        self.assertEqual(result['matches'], [])
         self.assertEqual(result['evidence'], [])
 
     def test_wb03_orb_no_descriptors_early_return(self):
@@ -50,11 +61,19 @@ class WhiteBoxTests(unittest.TestCase):
         pixels = np.random.default_rng(42).integers(0, 256, (500, 700, 3), dtype=np.uint8)
         original = analyze_copy_move(Image.fromarray(pixels))
         self.assertEqual(original['status'], 'no_copy_evidence')
+        self.assertEqual(original['consistent_matches'], 0)
+        self.assertIsNone(original['visualization'])
         pixels[280:440, 450:610] = pixels[60:220, 70:230]
         copied = analyze_copy_move(Image.fromarray(pixels))
         self.assertEqual(copied['status'], 'suspicious')
         self.assertGreaterEqual(copied['consistent_matches'], 8)
         self.assertTrue(copied['visualization'].startswith('data:image/jpeg;base64,'))
+        encoded = copied['visualization'].split(',', 1)[1]
+        with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as overlay:
+            overlay.load()
+            self.assertEqual(overlay.format, 'JPEG')
+            self.assertEqual(overlay.size, (700, 500))
+            self.assertEqual(list(overlay.size), copied['analysis_size'])
 
     def test_wb05_face_matching_all_three_branches(self):
         people = {'boxes': [[0, 0, 100, 100], [50, 0, 150, 100]]}
@@ -65,6 +84,20 @@ class WhiteBoxTests(unittest.TestCase):
         self.assertEqual([f['person_match_status'] for f in result],
                          ['matched', 'ambiguous', 'unmatched'])
         self.assertEqual([f['person_id'] for f in result], [1, None, None])
+
+    def test_wb05_competing_faces_above_and_below_margin_in_both_orders(self):
+        # Fully contained faces in a 200 px box: 39 and 41 px separations
+        # put the score differences on opposite sides of the 0.15 margin.
+        people = {'boxes': [[0, 0, 100, 200]]}
+        ambiguous = (None, 'ambiguous')
+        for lower_y, upper_match in ((49, ambiguous), (51, (1, 'matched'))):
+            for order in ((10, lower_y), (lower_y, 10)):
+                with self.subTest(order=order):
+                    faces = {'faces': [{'bbox': [30, y, 20, 20]} for y in order]}
+                    result = match_faces_to_people(people, faces)['faces']
+                    self.assertEqual(len(result), 2)
+                    by_y = {f['bbox'][1]: (f['person_id'], f['person_match_status']) for f in result}
+                    self.assertEqual(by_y, {10: upper_match, lower_y: ambiguous})
 
     def test_wb06_face_detection_and_age_failure_branches(self):
         detector = Mock()

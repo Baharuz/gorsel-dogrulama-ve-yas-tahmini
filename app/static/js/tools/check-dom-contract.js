@@ -50,7 +50,7 @@ for (const file of fs.readdirSync(jsDir)) {
 
 const missing = [...referenced.keys()]
   .filter((id) => !present.has(id))
-  .sort();
+  .sort((a, b) => a.localeCompare(b));
 
 const expectedMissing = missing.filter((id) => legacyOnly.has(id));
 const realMissing = missing.filter((id) => !legacyOnly.has(id));

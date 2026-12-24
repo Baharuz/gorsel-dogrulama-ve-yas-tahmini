@@ -22,4 +22,4 @@ Masaüstü sonuç ekranı: ![PNG sonuç görünümü](evidence/ui_acceptance_des
 
 Mobil ekran: ![390 piksel mobil görünüm](evidence/ui_acceptance_mobile.png)
 
-Bu doğrulama, gerçek kişi/yaş/AI modelinin görsel kabulünü kapsamaz.
+Bu doğrulama, gerçek kişi/yaş/AI modelinin görsel kabulünü kapsamaz. Güncel STD senaryoları ve tarayıcı kabul durumu için [STD test senaryoları](TEST_CASES.md) ile [şartname ve kabul protokolüne](PROJE_II_SARTNAME.md) bakınız.

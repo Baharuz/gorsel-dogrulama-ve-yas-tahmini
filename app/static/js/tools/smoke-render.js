@@ -114,14 +114,22 @@ function element(tag, id) {
 }
 
 // index.html'deki kimlikleri, kaba etiket eşlemesiyle oluştur.
-const idPattern = /<(\w[\w-]*)([^>]*\bid="([^"]+)"[^>]*)>/g;
-let match;
-while ((match = idPattern.exec(html))) {
-  const node = element(match[1], match[3]);
-  const hiddenAttr = /\bhidden\b/.test(match[2]);
-  node.hidden = hiddenAttr;
-  const disabledAttr = /\bdisabled\b/.test(match[2]);
-  node.disabled = disabledAttr;
+let cursor = 0;
+while ((cursor = html.indexOf('<', cursor)) !== -1) {
+  const end = html.indexOf('>', cursor + 1);
+  if (end === -1) break;
+  const inside = html.slice(cursor + 1, end);
+  cursor = end + 1;
+  const sp = inside.search(/\s/);
+  if (sp === -1) continue;
+  const tagName = inside.slice(0, sp);
+  const attrs = inside.slice(sp + 1);
+  if (!/^\w[\w-]*$/.test(tagName)) continue;
+  const idMatch = /\bid="([^"]+)"/.exec(attrs);
+  if (!idMatch) continue;
+  const node = element(tagName, idMatch[1]);
+  node.hidden = /\bhidden\b/.test(attrs);
+  node.disabled = /\bdisabled\b/.test(attrs);
 }
 
 const body = element('body', null);

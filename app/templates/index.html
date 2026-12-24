@@ -91,7 +91,7 @@
           <md-ripple></md-ripple>
         </div>
         <!-- Yerel dosya girişi gizli: tek ve tutarlı seçim deneyimi -->
-        <input type="file" id="file-input" class="visually-hidden" accept="image/jpeg,image/png,image/gif" tabindex="-1">
+        <input type="file" id="file-input" class="visually-hidden" accept="image/jpeg,image/png,image/gif" tabindex="-1" aria-label="Görsel dosyası seç">
 
         <div id="file-meta" class="file-meta" hidden>
           <div class="file-meta__info">
@@ -106,9 +106,9 @@
 
         <fieldset id="overlay-controls" class="overlay-controls" hidden>
           <legend>Görsel üzerinde göster</legend>
-          <label class="switch-row"><md-switch id="t-persons" selected></md-switch><span class="dot dot--person"></span>Kişi kutuları</label>
-          <label class="switch-row"><md-switch id="t-faces" selected></md-switch><span class="dot dot--face"></span>Yüzler ve yaş</label>
-          <label class="switch-row"><md-switch id="t-orb" selected></md-switch><span class="dot dot--orb"></span>Kopya bölgeler</label>
+          <div class="switch-row"><md-switch id="t-persons" selected aria-label="Kişi kutuları"></md-switch><span class="dot dot--person"></span>Kişi kutuları</div>
+          <div class="switch-row"><md-switch id="t-faces" selected aria-label="Yüzler ve yaş"></md-switch><span class="dot dot--face"></span>Yüzler ve yaş</div>
+          <div class="switch-row"><md-switch id="t-orb" selected aria-label="Kopya bölgeler"></md-switch><span class="dot dot--orb"></span>Kopya bölgeler</div>
         </fieldset>
 
         <div class="actions">
@@ -194,23 +194,34 @@
                 <p id="details-empty" class="details__empty" hidden>Bu görsel için ek analiz ayrıntısı üretilmedi.</p>
                 <div class="details__grid">
                   <article id="detail-forgery" class="details__group" hidden>
-                    <h4 class="details__title"><md-icon>fingerprint</md-icon>Sahtecilik bulguları</h4>
+                    <h4 class="details__title"><md-icon>fingerprint</md-icon>Öznitelik eşleşmesi (ORB)</h4>
                     <p id="detail-forgery-note" class="details__note" hidden></p>
                     <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-forgery-rows"></tbody>
                     </table>
                   </article>
                   <article id="detail-copy-move" class="details__group" hidden>
-                    <h4 class="details__title"><md-icon>content_copy</md-icon>Öznitelik eşleşmeleri (ORB)</h4>
+                    <h4 class="details__title"><md-icon>content_copy</md-icon>Kopyala-taşı eşleşmesi (ORB)</h4>
                     <p id="detail-copy-move-note" class="details__note" hidden></p>
                     <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-copy-move-rows"></tbody>
+                    </table>
+                  </article>
+                  <article id="detail-orb-total" class="details__group" hidden>
+                    <h4 class="details__title"><md-icon>layers</md-icon>Toplam ORB kutuları</h4>
+                    <p id="detail-orb-total-note" class="details__note" hidden></p>
+                    <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
+                      <tbody id="detail-orb-total-rows"></tbody>
                     </table>
                   </article>
                   <article id="detail-ai-models" class="details__group" hidden>
                     <h4 class="details__title"><md-icon>smart_toy</md-icon>Model kanıtları</h4>
                     <p id="detail-ai-models-note" class="details__note" hidden></p>
                     <table id="forensics-models" class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-ai-models-rows"></tbody>
                     </table>
                   </article>
@@ -218,6 +229,7 @@
                     <h4 class="details__title"><md-icon>groups</md-icon>Tespit edilen kişiler</h4>
                     <p id="detail-people-note" class="details__note" hidden></p>
                     <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-people-rows"></tbody>
                     </table>
                   </article>
@@ -225,6 +237,7 @@
                     <h4 class="details__title"><md-icon>face</md-icon>Yüz ve yaş ayrıntıları</h4>
                     <p id="detail-faces-note" class="details__note" hidden></p>
                     <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-faces-rows"></tbody>
                     </table>
                   </article>
@@ -232,6 +245,7 @@
                     <h4 class="details__title"><md-icon>memory</md-icon>Dosya ve EXIF bilgileri</h4>
                     <p id="detail-metadata-note" class="details__note" hidden></p>
                     <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-metadata-rows"></tbody>
                     </table>
                   </article>
@@ -239,6 +253,7 @@
                     <h4 class="details__title"><md-icon>policy</md-icon>Yapay zekâ üretim izleri</h4>
                     <p id="detail-ai-metadata-note" class="details__note" hidden></p>
                     <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-ai-metadata-rows"></tbody>
                     </table>
                   </article>
@@ -246,6 +261,7 @@
                     <h4 class="details__title"><md-icon>speed</md-icon>Çalışma bilgileri</h4>
                     <p id="detail-runtime-note" class="details__note" hidden></p>
                     <table class="kv details__table">
+                      <thead class="visually-hidden"><tr><th scope="col">Özellik</th><th scope="col">Değer</th></tr></thead>
                       <tbody id="detail-runtime-rows"></tbody>
                     </table>
                   </article>

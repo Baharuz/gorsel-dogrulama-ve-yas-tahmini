@@ -1,5 +1,7 @@
 # US3 model skorlarının tekrarlanması
 
+İlgili belgeler: [AI model değerlendirmesi](AI_FORENSICS.md), [WB07 beyaz kutu testleri](WHITE_BOX_TESTS.md) ve [STD test senaryoları](TEST_CASES.md).
+
 ## 24 Aralık 2026 · Yerel denetim
 
 HistGradientBoosting (HGB) ve Random Forest (RF) için aynı 200 görüntünün üç sürümü karşılaştırıldı. Sınıf başına 100 örnek kullanıldı. HGB eşiği 0,44 ve RF eşiği 0,53 olarak model paketlerinden okundu. Aşağıdaki eşik sonuçları, deneysel skorların ana karara katılması durumundaki hatayı göstermek için hesaplandı. Uygulama bu büyük görüntülerde karşılaştırma skorlarını Detectra kararına katmıyor.

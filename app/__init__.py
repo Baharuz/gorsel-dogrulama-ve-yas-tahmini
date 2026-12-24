@@ -34,7 +34,7 @@ MAX_UPLOAD_BYTES = _DEFAULT_SETTINGS.max_bytes
 
 
 def create_app(test_config: dict | None = None) -> Flask:
-    app = Flask(__name__)
+    app = Flask(__name__)  # NOSONAR: stateless API; Origin/Sec-Fetch-Site checked in presentation.py
     app.config.update(
         MAX_CONTENT_LENGTH=_DEFAULT_SETTINGS.max_content_length,
         MAX_UPLOAD_BYTES=_DEFAULT_SETTINGS.max_bytes,
