@@ -48,7 +48,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     settings = Settings.from_mapping(app.config)
     # Uygulama başına bağımsız konteyner: ayar sızıntısı yok.
     # (`app.analysis` facade'ı ise kendi varsayılan konteynerini kullanır.)
-    app.extensions['container'] = build_container(settings, default_detectors())
+    app.extensions['container'] = build_container(settings, default_detectors(settings.model_dir))
 
     register_web(app)
     register_api(app)

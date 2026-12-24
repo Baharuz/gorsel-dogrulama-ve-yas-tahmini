@@ -39,8 +39,11 @@ class ModelCatalog:
         return DETECTRA_ENGINE if self.detectra_ready else LEGACY_ENGINE
 
     def availability(self) -> dict:
+        from app import ai_forensics
+
         return {
             'engine': self.engine,
+            'onnxruntime': 'available' if ai_forensics.ort is not None else 'unavailable',
             'legacy': 'ready' if self.legacy_ready else 'missing',
             'detectra': 'ready' if self.detectra_ready else 'missing',
         }

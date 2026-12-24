@@ -18,7 +18,9 @@ Uygulama yüklenen görselleri kalıcı olarak saklamaz. Metadata işaretlerinin
 
 AI görsel analizi için `models/detectra.onnx` kullanılır. Model, [TensorFold/detectra-v1](https://huggingface.co/TensorFold/detectra-v1) deposundaki MIT lisanslı Detectra v3 ONNX sürümüdür. Model kartındaki 440 piksel kısa kenar, 384 piksel merkez kırpma ve ImageNet normalizasyonu uygulanır. Hareketli GIF için tek kareden AI yüzdesi üretilmez; video analizi desteklenmez.
 
-US3 karşılaştırmasında HistGradientBoosting frekans özelliklerini, Random Forest gürültü kalıntılarını değerlendirir. Bu iki model yalnızca 32 × 32 CIFAKE görüntülerinde sınandı. Daha büyük görüntülerdeki deneysel skorlar Detectra kararını değiştirmez. [Üç modelin API testi](tests/test_us3_models.py) yerel model dosyalarını kullanır.
+US3 karşılaştırmasında HistGradientBoosting frekans özelliklerini, Random Forest gürültü kalıntılarını değerlendirir. Bu iki model yalnızca 32 × 32 CIFAKE görüntüleriyle eğitildi. Daha büyük görüntülerdeki deneysel skorlar Detectra kararını değiştirmez. [Üç modelin API testi](tests/test_us3_models.py) yerel model dosyalarını kullanır.
+
+[200 görsellik karşılaştırma ve yeniden çalıştırma adımları](docs/US3_KARSILASTIRMA.md) üç modelin aynı dosyalardaki hatalarını gösterir. Detectra kararı ham skorla verilir. Arayüz sunucunun etiketini kullanır ve yüzdeyi yalnızca gösterimde yuvarlar. Model dosyaları ilk kullanımda yüklenir. Aynı süreçteki istekler yüklenmiş modelleri paylaşır. Dosya değiştiğinde sonraki istek modeli yeniden yükler.
 
 ## Kurulum
 

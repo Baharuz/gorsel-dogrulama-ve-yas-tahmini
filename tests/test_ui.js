@@ -202,8 +202,8 @@ test('successful analysis renders all model and metadata results', async () => {
   assert.equal(element('facts').children.length, 8);
   assert.match(element('people-result').textContent, /1/);
   const titles = element('faces-list').children.map(item => item.children[0].textContent);
-  assert.deepEqual(titles, ['Kişi 1 · Yüz 1', 'Yüz 2 · Kişi eşleşmesi belirsiz',
-    'Yüz 3 · Kişi eşleşmedi', 'Yüz 4']);
+  assert.deepEqual(titles, ['Yüz 1 → Kişi 1', 'Yüz 2 → Kişi eşleşmesi belirsiz',
+    'Yüz 3 → Kişi eşleşmedi', 'Yüz 4']);
   assert.equal(element('forensics-models').children.length, 2);
   assert.equal(element('copy-canvas').hidden, false);
   assert.deepEqual(element('copy-canvas').rectangles.at(-1), [10, 10, 10, 10]);
@@ -320,6 +320,13 @@ test('Detectra v3 and unvalidated legacy inputs render appropriate summaries', a
   };
   await submit(detectraNatural);
   assert.match(element('forensics-status').textContent, /Doğal görsel eğilimi/);
+
+  for (const score of [0.64999, 0.65]) {
+    detectraNatural.ai_forensics.result.ai_probability = score;
+    await submit(detectraNatural);
+    assert.match(element('forensics-status').textContent, /Doğal görsel eğilimi/);
+    if (score < 0.65) assert.match(element('forensics-status').textContent, /< %65/);
+  }
 
   const unvalidated = responseData();
   unvalidated.ai_forensics.result.validated_input = false;

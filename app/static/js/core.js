@@ -117,6 +117,20 @@
       return '%' + (Math.round(percent * Math.pow(10, fix)) / Math.pow(10, fix)).toFixed(fix);
     },
 
+    aiSuspect: function (result, probability, threshold) {
+      if (result.label === 'natural_like') return false;
+      if (result.label === 'ai_generated_suspect') return true;
+      return Utils.num(probability, 0) >= Utils.num(threshold, 0.5);
+    },
+
+    aiPercent: function (value, threshold) {
+      var score = Utils.num(value, NaN);
+      if (threshold != null && score < threshold && Utils.formatPercent(score, 2) === Utils.formatPercent(threshold, 2)) {
+        return '< ' + Utils.formatPercent(threshold);
+      }
+      return Utils.formatPercent(score, 2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+    },
+
     /** Doğrudan 0..1 olasılık -> 0..100 sayı (gauge/bar genişliği için). */
     toPercentNumber: function (value) {
       var n = Utils.num(value, NaN);
@@ -538,9 +552,9 @@
         var validated = result.validated_input !== false;
         var probability = Utils.firstOf(result.ensemble_ai_probability, result.ai_probability);
         var threshold = Utils.firstOf(result.threshold, 0.5);
-        if (validated && Utils.num(probability, 0) >= Utils.num(threshold, 0.5)) {
+        if (validated && Utils.aiSuspect(result, probability, threshold)) {
           reasons.push('Yapay zekâ modeli üretim şüphesi bildirdi (' +
-            Utils.formatPercent(probability) + ' ≥ eşik ' + Utils.formatPercent(threshold) + ').');
+            Utils.aiPercent(probability, threshold) + ' ≥ eşik ' + Utils.formatPercent(threshold) + ').');
         }
         if (result.consensus === false) {
           reasons.push('İki model farklı yönde sonuç verdi.');

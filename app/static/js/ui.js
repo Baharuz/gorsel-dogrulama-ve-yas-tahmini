@@ -268,11 +268,11 @@
     if (probability === null || probability === undefined) {
       return model + ' · olasılık okunamadı.';
     }
-    if (Utils.num(probability, 0) >= threshold) {
-      return model + ' · AI üretimi şüphesi (' + Utils.formatPercent(probability) +
+    if (Utils.aiSuspect(result, probability, threshold)) {
+      return model + ' · AI üretimi şüphesi (' + Utils.aiPercent(probability, threshold) +
         ', eşik ' + Utils.formatPercent(threshold) + ')';
     }
-    return model + ' · Doğal görsel eğilimi (' + Utils.formatPercent(probability) +
+    return model + ' · Doğal görsel eğilimi (' + Utils.aiPercent(probability, threshold) +
       ', eşik ' + Utils.formatPercent(threshold) + ')';
   }
 
@@ -291,7 +291,7 @@
     var probability = Utils.firstOf(result.ai_probability, result.ensemble_ai_probability);
     var threshold = Utils.firstOf(result.threshold, null);
     var suffix = Utils.trim(Utils.text(result.model)) ? ' (' + Utils.trim(Utils.text(result.model)) + ')' : '';
-    return 'Detectra model skoru: ' + Utils.formatPercent(probability) +
+    return 'Detectra model skoru: ' + Utils.aiPercent(probability, threshold) +
       (threshold === null ? '' : ' · eşik ' + Utils.formatPercent(threshold)) + suffix;
   }
 
@@ -300,7 +300,7 @@
    * Ana skor ile ikinci hat hiçbir yerde birleştirilmez; birleşik yapay
    * skor üretilmez. Skorlar sunucudan geldiği gibi gösterilir.
    * ------------------------------------------------------------------ */
-  var EXPERIMENTAL_SCORE_NOTE = 'Deneysel skor · yalnızca 32×32 CIFAKE üzerinde sınandı';
+  var EXPERIMENTAL_SCORE_NOTE = 'Deneysel skor · yalnızca 32×32 CIFAKE ile eğitildi';
 
   /** Detectra yanında çalışan ikinci hat; yoksa null. */
   function comparisonBlock(ai) {
@@ -440,12 +440,12 @@
     var status = Utils.trim(Utils.text(face && face.person_match_status));
     var personId = face && face.person_id;
     if (personId !== null && personId !== undefined && status === 'matched') {
-      return 'Kişi ' + personId + ' · Yüz ' + id;
+      return 'Yüz ' + id + ' → Kişi ' + personId;
     }
-    if (status === 'ambiguous') return 'Yüz ' + id + ' · Kişi eşleşmesi belirsiz';
-    if (status === 'unmatched') return 'Yüz ' + id + ' · Kişi eşleşmedi';
+    if (status === 'ambiguous') return 'Yüz ' + id + ' → Kişi eşleşmesi belirsiz';
+    if (status === 'unmatched') return 'Yüz ' + id + ' → Kişi eşleşmedi';
     if (personId !== null && personId !== undefined && Utils.num(personId, 0) > 0) {
-      return 'Kişi ' + personId + ' · Yüz ' + id;
+      return 'Yüz ' + id + ' → Kişi ' + personId;
     }
     return 'Yüz ' + id;
   }
@@ -960,7 +960,7 @@
 
     var items = Utils.arr(faces.faces);
     var message = Utils.trim(Utils.text(faces.message));
-    if (noteEl) Dom.text(noteEl, message || (items.length ? '' : 'Yüz bulunamadı.'));
+    if (noteEl) Dom.text(noteEl, message || (items.length ? 'Yüz ve kişi sayıları farklı olabilir. Birden fazla kişiyle eşleşebilen yüzler belirsiz gösterilir.' : 'Yüz bulunamadı.'));
 
     if (!list) return;
     items.forEach(function (face, index) {
@@ -1214,7 +1214,7 @@
     var head = Dom.el('div', { className: 'bar-row__head' });
     Dom.append(head,
       mk('span', '', label),
-      mk('span', '', Utils.formatPercent(probability)));
+      mk('span', '', Utils.aiPercent(probability, threshold)));
     var bar = Dom.el('div', { className: 'bar' });
     var fill = Dom.el('div', { className: 'bar__fill' });
     Dom.prop(fill, 'width', percent.toFixed(1) + '%');
@@ -1289,7 +1289,7 @@
         ages.length ? '~' + Math.round(Math.min.apply(null, ages)) + '–' + Math.round(Math.max.apply(null, ages)) : '—',
         ages.length ? ages.length + ' yüzden tahmin' : ''),
       metric('AI modeli', 'smart_toy',
-        aiProbability(report.ai) === null ? '—' : Utils.formatPercent(aiProbability(report.ai)),
+        aiProbability(report.ai) === null ? '—' : Utils.aiPercent(aiProbability(report.ai), aiThreshold(report.ai)),
         report.ai && report.ai.status === 'ok' ? 'model skoru' : 'kullanılamıyor'),
       metric('ORB kutu', 'content_copy',
         String(orb.totalBoxes),
@@ -1691,7 +1691,7 @@
         modelRows.push(kvRow('Girdi doğrulandı', pairValidated ? 'evet' : 'hayır',
           pairValidated ? '' : EXPERIMENTAL_SCORE_NOTE));
       } else {
-        modelRows.push(kvRow('Model skoru', Utils.formatPercent(result.ai_probability)));
+        modelRows.push(kvRow('Model skoru', Utils.aiPercent(result.ai_probability, result.threshold)));
         modelRows.push(kvRow('Eşik', Utils.formatPercent(result.threshold)));
         modelRows.push(kvRow('Etiket', Utils.trim(Utils.text(result.label)) || '—'));
       }
