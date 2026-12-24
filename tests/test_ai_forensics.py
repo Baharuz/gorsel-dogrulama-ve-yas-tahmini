@@ -1,9 +1,13 @@
 import io
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import Mock
 
 from PIL import Image
+
+from app import ai_forensics
 from app.analysis import InvalidImage, inspect_image
 
 from app.ai_forensics import (
@@ -34,6 +38,31 @@ def make_animated_gif_bytes():
 
 class AIForensicsTests(unittest.TestCase):
     REQUIRED_KEYS = {"status", "method", "result", "evidence", "limitations"}
+
+    def test_concurrent_load_reuses_session_and_refreshes_changed_file(self):
+        loader = Mock(side_effect=[object(), object()])
+        self.addCleanup(ai_forensics._load_cached.cache_clear)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.onnx"
+            path.write_bytes(b"v1")
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                sessions = list(pool.map(lambda _: ai_forensics._load_model(path, loader), range(8)))
+            loader.assert_called_once()
+            self.assertTrue(all(session is sessions[0] for session in sessions))
+            path.write_bytes(b"replacement")
+            self.assertIsNot(ai_forensics._load_model(path, loader), sessions[0])
+            self.assertEqual(loader.call_count, 2)
+
+    def test_failed_load_can_be_retried(self):
+        loader = Mock(side_effect=[RuntimeError("load"), object()])
+        self.addCleanup(ai_forensics._load_cached.cache_clear)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.onnx"
+            path.touch()
+            with self.assertRaises(RuntimeError):
+                ai_forensics._load_model(path, loader)
+            self.assertIsNotNone(ai_forensics._load_model(path, loader))
+            self.assertEqual(loader.call_count, 2)
 
     def test_empty_data_returns_error_without_crash(self):
         res = analyze_ai_forgery(b"")

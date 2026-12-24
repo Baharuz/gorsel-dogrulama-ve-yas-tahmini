@@ -10,8 +10,10 @@ from person_detector import PersonDetector
 
 _LOG = logging.getLogger(__name__)
 _LOCK = Lock()
-NOTE = ('Kişi sayısı modelin tespit ettiği kutuların sayısıdır; örtüşen, küçük veya '
-        'kısmen görünen kişiler atlanabilir. GIF için yalnızca ilk kare incelenir.')
+NOTE = ('Kişiler görselde soldan sağa numaralandırılır. Kişi ve yüz sayıları '
+        'farklı olabilir; yüzü görünmeyen kişiler yüz modelince tespit edilmeyebilir. '
+        'Örtüşen, küçük veya kısmen görünen kişiler de atlanabilir. GIF için '
+        'yalnızca ilk kare incelenir.')
 
 
 @lru_cache(maxsize=1)

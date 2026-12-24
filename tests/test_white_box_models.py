@@ -665,6 +665,7 @@ class WhiteBoxAiModels(unittest.TestCase):
             (base_logit, "ai_generated_suspect"),
             (math.log(0.6501 / 0.3499), "ai_generated_suspect"),
             (math.log(0.6499 / 0.3501), "natural_like"),
+            (math.log(0.64999 / 0.35001), "natural_like"),
         )
         for logit, expected_label in cases:
             with self.subTest(logit=logit):
@@ -676,10 +677,12 @@ class WhiteBoxAiModels(unittest.TestCase):
 
                 self.assertEqual(payload["status"], "ok")
                 probability = float(1 / (1 + np.exp(-np.clip(logit, -80, 80))))
-                self.assertEqual(
-                    payload["result"]["ai_probability"], round(probability, 4)
+                self.assertAlmostEqual(
+                    payload["result"]["ai_probability"], probability, places=6
                 )
                 self.assertEqual(payload["result"]["label"], expected_label)
+                self.assertEqual(payload["result"]["ai_probability"] >= 0.65,
+                                 expected_label == "ai_generated_suspect")
 
     @requires_detectra
     def test_wb07_detectra_and_pair_errors_are_isolated(self):

@@ -50,9 +50,10 @@ class PersonTests(unittest.TestCase):
         detector.conf_threshold = .4
         box = SimpleNamespace(xyxy=[np.array([1., 2., 30., 40.])], conf=[.9])
         detector.model = Mock()
-        detector.model.predict.return_value = [SimpleNamespace(boxes=[box])]
+        right = SimpleNamespace(xyxy=[np.array([35., 3., 77., 44.])], conf=[.95])
+        detector.model.predict.return_value = [SimpleNamespace(boxes=[right, box])]
         image = np.zeros((60, 80, 3), dtype=np.uint8)
-        self.assertEqual(detector.detect(image), [(1, 2, 30, 40, .9)])
+        self.assertEqual(detector.detect(image), [(1, 2, 30, 40, .9), (35, 3, 77, 44, .95)])
         detector.model.predict.assert_called_once_with(image, classes=[0], conf=.4, verbose=False)
 
     def test_counts_drawing_and_jpeg_for_zero_one_many(self):

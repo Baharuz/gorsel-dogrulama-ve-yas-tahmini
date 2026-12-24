@@ -15,6 +15,8 @@ from __future__ import annotations
 import io
 import math
 from concurrent.futures import Future, ThreadPoolExecutor
+from functools import lru_cache
+from threading import Lock
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,27 @@ SPECTRAL_MODEL_FILENAME = "spectral_2dfft_hgb.joblib"
 SPATIAL_MODEL_FILENAME = "spatial_residual_rf.joblib"
 ANALYSIS_SIZE = (256, 256)
 DETECTRA_MODEL_FILENAME = "detectra.onnx"
+
+
+_MODEL_LOCK = Lock()
+
+
+@lru_cache(maxsize=3)
+def _load_cached(path, _version, loader):
+    """Keep one working set per process. The version invalidates replaced files."""
+    if loader is joblib.load:
+        return loader(path)
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 2
+    return loader(str(path), sess_options=options, providers=["CPUExecutionProvider"])
+
+
+def _load_model(path: Path, loader):
+    path = path.resolve()
+    # lru_cache alone can initialize twice on concurrent cold requests.
+    with _MODEL_LOCK:
+        stat = path.stat()
+        return _load_cached(path, (stat.st_ino, stat.st_mtime_ns, stat.st_size), loader)
 
 
 def _analyze_detectra(data: bytes, model_path: Path) -> dict[str, Any]:
@@ -50,7 +73,7 @@ def _analyze_detectra(data: bytes, model_path: Path) -> dict[str, Any]:
     pixels = (pixels - np.array([0.485, 0.456, 0.406], dtype=np.float32)) / np.array(
         [0.229, 0.224, 0.225], dtype=np.float32)
     tensor = np.transpose(pixels, (2, 0, 1))[None].astype(np.float32)
-    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    session = _load_model(model_path, ort.InferenceSession)
     logit = float(session.run(["logit"], {"pixel_values": tensor})[0][0, 0])
     if not math.isfinite(logit):
         raise ValueError("Detectra logiti sonlu değil.")
@@ -58,7 +81,7 @@ def _analyze_detectra(data: bytes, model_path: Path) -> dict[str, Any]:
     if not math.isfinite(probability):
         raise ValueError("Detectra olasılığı sonlu değil.")
     return {"status": "ok", "method": "Detectra v3 (ONNX)",
-            "result": {"ai_probability": round(probability, 4),
+            "result": {"ai_probability": probability,
                        "label": "ai_generated_suspect" if probability >= 0.65 else "natural_like",
                        "threshold": 0.65, "model": "Detectra v3"},
             "evidence": ["Skor görüntünün merkezinden alınan 384×384 kırpma için hesaplandı."],
@@ -282,7 +305,7 @@ def _analyze_trained_pair(
         if not validated_input and not allow_unvalidated_input:
             return {
                 "status": "unavailable", "method": method_desc, "result": None,
-                "evidence": ["Model yalnızca 32×32 kaynaklı CIFAKE görsellerinde sınandı; bu görsel için güvenilir AI yüzdesi hesaplanmadı."],
+                "evidence": ["Model yalnızca 32×32 kaynaklı CIFAKE görselleriyle eğitildi; bu görsel için güvenilir AI yüzdesi hesaplanmadı."],
                 "limitations": LIMITATIONS_NOTE,
             }
         rgb_image = _prepare_first_frame(data)
@@ -296,8 +319,8 @@ def _analyze_trained_pair(
         }
 
     try:
-        spectral_bundle = joblib.load(spectral_path)
-        spatial_bundle = joblib.load(spatial_path)
+        spectral_bundle = _load_model(spectral_path, joblib.load)
+        spatial_bundle = _load_model(spatial_path, joblib.load)
 
         spectral_vec = extract_spectral_features(rgb_image).reshape(1, -1)
         spatial_vec = extract_spatial_residual_features(rgb_image).reshape(1, -1)
@@ -343,7 +366,7 @@ def _analyze_trained_pair(
         if not validated_input:
             evidence.append(
                 "Doğrulanmamış girdi: modeller yalnızca 32×32 kaynaklı CIFAKE "
-                "görsellerinde sınandı; bu görsel yeniden boyutlandırılarak "
+                "görselleriyle eğitildi; bu görsel yeniden boyutlandırılarak "
                 "değerlendirildi ve sonuç kesin karar olarak yorumlanmamalıdır."
             )
             evidence.append(

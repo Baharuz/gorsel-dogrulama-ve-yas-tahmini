@@ -422,7 +422,7 @@ NS.App.analyze().then(() => {
     console.log('\n-- gerçek backend şekli: doğrulanmış 32×32 girdi --');
     const validatedText = deepText(elementsById['panel-ai']);
     check('doğrulanmış girdide 1. skor yüzde olarak yazılır', validatedText.indexOf('%18') !== -1);
-    check('doğrulanmış girdide 2. skor yüzde olarak yazılır', validatedText.indexOf('%32') !== -1);
+    check('doğrulanmış girdide 2. skor yüzde olarak yazılır', validatedText.indexOf('%31.59') !== -1);
     check('doğrulanmış girdide deneysel uyarı yok', validatedText.indexOf('Deneysel skor') === -1);
     check('doğrulanmış girdide iki algoritma adı var',
       validatedText.indexOf('HistGradientBoosting') !== -1 && validatedText.indexOf('Random Forest') !== -1);
