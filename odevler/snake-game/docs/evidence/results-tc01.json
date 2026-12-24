@@ -1,0 +1,65 @@
+[
+    {
+        "Case":  "TC-01/1 Form aÃ§Ä±lÄ±ÅŸÄ±",
+        "Expected":  "BaÅŸlÄ±k \"Snake Game\", istemci 644x482",
+        "Actual":  "Snake Game 644x482",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/2 YÄ±lan ortada",
+        "Expected":  "(322,243)",
+        "Actual":  "(322,243)",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/3 Yem gÃ¶rÃ¼nÃ¼r ve alan iÃ§inde",
+        "Expected":  "12..622 x 16..460 arasÄ± kÄ±rmÄ±zÄ± kutu",
+        "Actual":  "(507,134)",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/4 TuÅŸ yokken hareketsiz",
+        "Expected":  "konum deÄŸiÅŸmez",
+        "Actual":  "(322,243) -\u003e (322,243)",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/5.d \u0027d\u0027 tuÅŸu saÄŸ",
+        "Expected":  "dx~20 dy~0",
+        "Actual":  "dx=60 dy=0",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/5.a \u0027a\u0027 tuÅŸu sol",
+        "Expected":  "dx~-20 dy~0",
+        "Actual":  "dx=-40 dy=0",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/5.w \u0027w\u0027 tuÅŸu yukarÄ±",
+        "Expected":  "dx~0 dy~-20",
+        "Actual":  "dx=-10 dy=-50",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/5.s \u0027s\u0027 tuÅŸu aÅŸaÄŸÄ±",
+        "Expected":  "dx~0 dy~20",
+        "Actual":  "dx=0 dy=50",
+        "Verdict":  "PASS",
+        "Note":  ""
+    },
+    {
+        "Case":  "TC-01/Ek Ok tuÅŸu (Right)",
+        "Expected":  "ÅŸartnamede geÃ§miyor, bilgi",
+        "Actual":  "dx=0 dy=70",
+        "Verdict":  "PASS",
+        "Note":  "Ok tuÅŸu yÃ¶n deÄŸiÅŸtirmez (yalnÄ±z a/d/w/s)"
+    }
+]

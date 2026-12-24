@@ -39,17 +39,22 @@ Rapor: `snake-report.json` (toplam/geçen/kalan ve senaryo bazında beklenen–g
 
 ## Son koşu özeti (24 Aralık 2026)
 
-39 kontrolün **27**'si geçti, **12**'si kaldı. Kalan maddeler üç başlıkta toplanıyor:
+39 kontrolün **27**'si geçti, **12**'si kaldı. Ayrıntılı rapor: `../docs/TEST-RAPORU.md`.
+Kalan maddeler üç başlıkta toplanıyor:
 
-1. **Skor göstergesi yok (STD TC-06).** `Form1.vb` içinde skor değişkeni, etiketi veya çizimi bulunmuyor;
-   bu nedenle başlangıçta 0, yem yendikçe artan ve oyun sonunda toplam skor gösterilemiyor. (3 kontrol)
-2. **Ters yön kilidi yok (STD TC-05).** `Form1_KeyPress` gelen tuşu doğrudan uygular; sağa giderken `a`,
+1. **Skor göstergesi yok (rapor: TC-5).** `Form1.vb` ve `Form1.Designer.vb` içinde skor değişkeni, etiketi
+   veya çizimi bulunmuyor; bu nedenle başlangıçta 0, yem yendikçe artan ve oyun sonunda toplam skor
+   gösterilemiyor. (3 kontrol)
+2. **Ters yön kilidi yok (rapor: TC-4).** `Form1_KeyPress` gelen tuşu doğrudan uygular; sağa giderken `a`,
    sola giderken `d` basıldığında yılan kendi gövdesine girer ve oyun "You Lost Lose" ile biter. Beklenen
    davranış ters yönün yok sayılmasıdır. (4 kontrol)
-3. **Oyun sonu kilidi yok (STD TC-04).** Duvara çarpıp "You Lost" kapatıldıktan sonra herhangi bir tuşa
+3. **Oyun sonu kilidi yok (rapor: TC-3/3.6).** Duvara çarpıp "You Lost" kapatıldıktan sonra herhangi bir tuşa
    basmak `tm_SnakeMover.Start()` çağrısıyla hareketi yeniden başlatıyor; oyun bitmiş sayılmıyor. (4 kontrol)
 
-Kalan 1 kontrol, dört duvar senaryosunun tamamının birlikte değerlendirilmesidir (yukarıdaki 1. ve 3. maddeyle ilişkili).
+Kalan 1 kontrol, dört duvar senaryosunun tamamının birlikte değerlendirilmesidir (yukarıdaki maddelerle ilişkili).
+
+Ayrıca raporda belgelenen küçük farklar: kendine çarpma mesajı "You Lost Lose" (duvarda "You Lost"), ok
+tuşlarının yön değiştirmemesi, yeni segmentin bir sonraki yeme kadar görünmemesi.
 
 Geçen başlıklar: form açılışı ve boyutu, oyun alanı ve yılanın oluşması, `w/a/s/d` ile hareket, yem yeme ve
 yılanın uzaması, dört duvarda çarpışma ve "You Lost" mesajı.

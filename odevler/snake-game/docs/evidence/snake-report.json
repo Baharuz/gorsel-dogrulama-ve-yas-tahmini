@@ -1,0 +1,372 @@
+{
+    "generatedAt":  "2026-12-24T04:31:39",
+    "uygulama":  "odevler/snake-game/1-Odev-Snake_Game/Snake_Game (VB.NET WinForms)",
+    "exe":  "Snake_Game/bin/Debug/Snake_Game.exe",
+    "exeSha256":  {
+                      "depo":  "AF320EAF5544661FAD1C4C5004EDD52158613479D520DA7AFF00EEB9B3B73628",
+                      "zip":  "AF320EAF5544661FAD1C4C5004EDD52158613479D520DA7AFF00EEB9B3B73628",
+                      "ayni":  true
+                  },
+    "sartname":  "SNAKE_GAME_STD.docx (3.1-3.6)",
+    "ozet5":  {
+                  "gecen":  2,
+                  "kalan":  3,
+                  "testler":  [
+                                  {
+                                      "test":  "TC-1",
+                                      "ad":  "Hareket ve yÃ¶n kontrolÃ¼ (3.1)",
+                                      "verdict":  "PASS",
+                                      "not":  "BaÅŸlÄ±k, boyut, orta baÅŸlangÄ±Ã§, yem alanda, tuÅŸa kadar hareketsiz, d/a/w/s doÄŸru; ok tuÅŸlarÄ± Ã§alÄ±ÅŸmÄ±yor (D5)."
+                                  },
+                                  {
+                                      "test":  "TC-2",
+                                      "ad":  "Yem yeme ve bÃ¼yÃ¼me (3.2)",
+                                      "verdict":  "PASS",
+                                      "not":  "Yem yeniden doÄŸuyor, segment 1-\u003e2-\u003e3-\u003e4; en yeni segment bir yem gecikmeli gÃ¶rÃ¼nÃ¼yor (D6)."
+                                  },
+                                  {
+                                      "test":  "TC-3",
+                                      "ad":  "Ã‡arpÄ±ÅŸma ve oyun sonu (3.3 + 3.4)",
+                                      "verdict":  "FAIL",
+                                      "not":  "Ã‡arpÄ±ÅŸma algÄ±lama ve donma doÄŸru; mesaj kapatÄ±lÄ±nca tuÅŸa basmak yÄ±lanÄ± yeniden hareket ettiriyor (D1) ve kendine Ã§arpma mesajÄ± \"You Lost Lose\" (D4)."
+                                  },
+                                  {
+                                      "test":  "TC-4",
+                                      "ad":  "Ters yÃ¶n engeli (3.5)",
+                                      "verdict":  "FAIL",
+                                      "not":  "Ters yÃ¶n engellenmiyor; 3+ segmentte oyuncuyu doÄŸrudan kaybettiriyor (D2)."
+                                  },
+                                  {
+                                      "test":  "TC-5",
+                                      "ad":  "Skor gÃ¶sterimi (3.6)",
+                                      "verdict":  "FAIL",
+                                      "not":  "Formda skor alanÄ± yok; baÅŸlangÄ±Ã§/yem/oyun sonu skoru gÃ¶sterilmiyor (D3)."
+                                  }
+                              ]
+              },
+    "kontrolOzeti":  {
+                         "toplam":  39,
+                         "pass":  27,
+                         "fail":  10,
+                         "notRun":  2
+                     },
+    "cases":  [
+                  {
+                      "case":  "TC-01/1 Form aÃ§Ä±lÄ±ÅŸÄ±",
+                      "expected":  "BaÅŸlÄ±k \"Snake Game\", istemci 644x482",
+                      "actual":  "Snake Game 644x482",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/2 YÄ±lan ortada",
+                      "expected":  "(322,243)",
+                      "actual":  "(322,243)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/3 Yem gÃ¶rÃ¼nÃ¼r ve alan iÃ§inde",
+                      "expected":  "12..622 x 16..460 arasÄ± kÄ±rmÄ±zÄ± kutu",
+                      "actual":  "(507,134)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/4 TuÅŸ yokken hareketsiz",
+                      "expected":  "konum deÄŸiÅŸmez",
+                      "actual":  "(322,243) -\u003e (322,243)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/5.d \u0027d\u0027 tuÅŸu saÄŸ",
+                      "expected":  "dx~20 dy~0",
+                      "actual":  "dx=60 dy=0",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/5.a \u0027a\u0027 tuÅŸu sol",
+                      "expected":  "dx~-20 dy~0",
+                      "actual":  "dx=-40 dy=0",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/5.w \u0027w\u0027 tuÅŸu yukarÄ±",
+                      "expected":  "dx~0 dy~-20",
+                      "actual":  "dx=-10 dy=-50",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/5.s \u0027s\u0027 tuÅŸu aÅŸaÄŸÄ±",
+                      "expected":  "dx~0 dy~20",
+                      "actual":  "dx=0 dy=50",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-01/Ek Ok tuÅŸu (Right)",
+                      "expected":  "ÅŸartnamede geÃ§miyor, bilgi",
+                      "actual":  "dx=0 dy=70",
+                      "verdict":  "PASS",
+                      "note":  "Ok tuÅŸu yÃ¶n deÄŸiÅŸtirmez (yalnÄ±z a/d/w/s)"
+                  },
+                  {
+                      "case":  "TC-02/1 Yem yenildiÄŸinde eski konumdan kalkar",
+                      "expected":  "yem (93,226) deÄŸiÅŸir",
+                      "actual":  "yeni yem (384,119)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-02/2 Yeni yem alan iÃ§inde doÄŸar",
+                      "expected":  "12..622 x 16..460",
+                      "actual":  "(384,119)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-02/3 YÄ±lan bir kutu bÃ¼yÃ¼r",
+                      "expected":  "gÃ¶rÃ¼nÃ¼r segment 1 -\u003e 2",
+                      "actual":  "gÃ¶rÃ¼nÃ¼r segment 2",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-02/4 Art arda yemlerde bÃ¼yÃ¼me",
+                      "expected":  "her yemde +1 gÃ¶rÃ¼nÃ¼r segment (en az 2 yem)",
+                      "actual":  "1. yem: 1-\u003e2; 2. yem: 2-\u003e3; 3. yem: 3-\u003e4",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-03/1 Kendine Ã§arpÄ±nca oyun biter",
+                      "expected":  "You Lost mesajÄ±, oyun durur",
+                      "actual":  "180Â° dÃ¶nÃ¼ÅŸ [orta=  (orta denemesi 1: head=(322,243) bosluk=(300,217)) yÃ¶n=w ters(s):dialog] Â· mesaj: \u0027You Lost Lose\u0027",
+                      "verdict":  "PASS",
+                      "note":  "segment=3"
+                  },
+                  {
+                      "case":  "TC-03/2 GÃ¶vdenin yanÄ±ndan geÃ§mek oyunu bitirmez",
+                      "expected":  "Ã§arpÄ±ÅŸma olmaz, oyun sÃ¼rer",
+                      "actual":  "yÃ¶n=w; komÅŸu gÃ¶vde hÃ¼cresi gÃ¶rÃ¼ldÃ¼=True; oyun sÃ¼rÃ¼yor",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (sag)",
+                      "expected":  "You Lost mesajÄ±",
+                      "actual":  "\u0027You Lost\u0027",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (sag)",
+                      "expected":  "yÄ±lan konumu sabit",
+                      "actual":  "(632,243) -\u003e (632,243)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (sag)",
+                      "expected":  "kendi kendine hareket etmez",
+                      "actual":  "(632,243) -\u003e (632,243)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (sag)",
+                      "expected":  "hareket yok, oyun devam etmez",
+                      "actual":  "hareket=True (632,243) -\u003e (632,233) Â· yeni mesaj: \u0027You Lost\u0027",
+                      "verdict":  "FAIL",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (sol)",
+                      "expected":  "You Lost mesajÄ±",
+                      "actual":  "\u0027You Lost\u0027",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (sol)",
+                      "expected":  "yÄ±lan konumu sabit",
+                      "actual":  "(2,243) -\u003e (2,243)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (sol)",
+                      "expected":  "kendi kendine hareket etmez",
+                      "actual":  "(2,243) -\u003e (2,243)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (sol)",
+                      "expected":  "hareket yok, oyun devam etmez",
+                      "actual":  "hareket=True (2,243) -\u003e (2,233) Â· yeni mesaj: \u0027You Lost\u0027",
+                      "verdict":  "FAIL",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (ust)",
+                      "expected":  "You Lost mesajÄ±",
+                      "actual":  "\u0027You Lost\u0027",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (ust)",
+                      "expected":  "yÄ±lan konumu sabit",
+                      "actual":  "(322,13) -\u003e (322,13)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (ust)",
+                      "expected":  "kendi kendine hareket etmez",
+                      "actual":  "(322,13) -\u003e (322,13)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (ust)",
+                      "expected":  "hareket yok, oyun devam etmez",
+                      "actual":  "hareket=True (322,13) -\u003e (332,13) Â· yeni mesaj: \u0027You Lost\u0027",
+                      "verdict":  "FAIL",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/1 Duvar Ã§arpÄ±ÅŸmasÄ± (alt)",
+                      "expected":  "You Lost mesajÄ±",
+                      "actual":  "\u0027You Lost\u0027",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/2 Ã‡arpÄ±ÅŸma sonrasÄ± durma (alt)",
+                      "expected":  "yÄ±lan konumu sabit",
+                      "actual":  "(322,463) -\u003e (322,463)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/3 Mesaj kapatÄ±lÄ±nca kendi kendine hareket (alt)",
+                      "expected":  "kendi kendine hareket etmez",
+                      "actual":  "(322,463) -\u003e (322,463)",
+                      "verdict":  "PASS",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/4 KapatÄ±p tuÅŸa basÄ±nca oyun devam etmemeli (alt)",
+                      "expected":  "hareket yok, oyun devam etmez",
+                      "actual":  "hareket=True (322,463) -\u003e (332,463) Â· yeni mesaj: \u0027You Lost\u0027",
+                      "verdict":  "FAIL",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-04/5 DÃ¶rt duvar",
+                      "expected":  "4/4 duvarda You Lost + durma; kapatÄ±p tuÅŸa basÄ±nca devam etmemeli",
+                      "actual":  "mesaj+durma=4/4 Â· kapatÄ±p tuÅŸa basÄ±nca devam=4/4",
+                      "verdict":  "FAIL",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-05 d -\u003e a",
+                      "expected":  "yÃ¶n deÄŸiÅŸmez, oyun sÃ¼rer",
+                      "actual":  "yÃ¶n deÄŸiÅŸti=False, oyun bitti (\u0027You Lost Lose\u0027)",
+                      "verdict":  "FAIL",
+                      "note":  "(582,73) -\u003e (602,73) d=(20,0) Â· mesaj: \u0027You Lost Lose\u0027"
+                  },
+                  {
+                      "case":  "TC-05 a -\u003e d",
+                      "expected":  "yÃ¶n deÄŸiÅŸmez, oyun sÃ¼rer",
+                      "actual":  "yÃ¶n deÄŸiÅŸti=False, oyun bitti (\u0027You Lost Lose\u0027)",
+                      "verdict":  "FAIL",
+                      "note":  "(392,233) -\u003e (372,233) d=(-20,0) Â· mesaj: \u0027You Lost Lose\u0027"
+                  },
+                  {
+                      "case":  "TC-05 w -\u003e s",
+                      "expected":  "yÃ¶n deÄŸiÅŸmemeli",
+                      "actual":  "yem yenemedi (otomasyon)",
+                      "verdict":  "NOT_RUN",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-05 s -\u003e w",
+                      "expected":  "yÃ¶n deÄŸiÅŸmemeli",
+                      "actual":  "yem yenemedi (otomasyon)",
+                      "verdict":  "NOT_RUN",
+                      "note":  ""
+                  },
+                  {
+                      "case":  "TC-06/1 BaÅŸlangÄ±Ã§ta skor 0 gÃ¶rÃ¼nÃ¼r",
+                      "expected":  "formda skor etiketi \"0\"",
+                      "actual":  "metinli alt kontrol=0, resim kutusu=2",
+                      "verdict":  "FAIL",
+                      "note":  "Formda hiÃ§ Label/STATIC yok; skor alanÄ± tasarlanmamÄ±ÅŸ"
+                  },
+                  {
+                      "case":  "TC-06/2 Yem yendikÃ§e skor artar",
+                      "expected":  "skor 1, 2, 3...",
+                      "actual":  "yem yendi=True, metinli kontrol=0",
+                      "verdict":  "FAIL",
+                      "note":  "Skor gÃ¶stergesi yok"
+                  },
+                  {
+                      "case":  "TC-06/3 Oyun sonunda toplam skor gÃ¶sterilir",
+                      "expected":  "mesajda/ekranda toplam skor",
+                      "actual":  "mesaj: \u0027You Lost\u0027",
+                      "verdict":  "FAIL",
+                      "note":  "Skor metni yok"
+                  }
+              ],
+    "kusurlar":  [
+                     {
+                         "id":  "D1",
+                         "sartname":  "3.4/4",
+                         "kaynak":  "Form1.vb:40",
+                         "aciklama":  "KeyPress ilk satirda tm_SnakeMover.Start(); oyun sonu mesaji kapatildiktan sonra tusa basmak yilani yeniden hareket ettiriyor (4/4 duvarda)."
+                     },
+                     {
+                         "id":  "D2",
+                         "sartname":  "3.5",
+                         "kaynak":  "Form1.vb:41-54",
+                         "aciklama":  "Ters yon korumasi yok; 3+ segmentte ters tus kafayi govdeye sokup oyunu bitiriyor (4/4 yonde)."
+                     },
+                     {
+                         "id":  "D3",
+                         "sartname":  "3.6",
+                         "kaynak":  "Form1.Designer.vb",
+                         "aciklama":  "Skor alani hic yok: ne etiket ne skor degiskeni; mesaj kutusunda da skor yok."
+                     },
+                     {
+                         "id":  "D4",
+                         "sartname":  "3.3",
+                         "kaynak":  "Form1.vb:105",
+                         "aciklama":  "Kendine carpma mesaji \"You Lost Lose\"; sartname \"You Lost\" diyor."
+                     },
+                     {
+                         "id":  "D5",
+                         "sartname":  "3.1",
+                         "kaynak":  "Form1.vb:39-54",
+                         "aciklama":  "Yalniz a/d/w/s isleniyor; ok tuslari yon degistirmiyor."
+                     },
+                     {
+                         "id":  "D6",
+                         "sartname":  "3.2",
+                         "kaynak":  "Form1.vb:36",
+                         "aciklama":  "Controls.Add(snake(lenght_of_Snake - 1)); en yeni segment bir sonraki yeme kadar gorunmuyor."
+                     }
+                 ],
+    "calistirilamayan":  [
+                             {
+                                 "case":  "TC-3/1 sartnamedeki d,s,a,w karesi",
+                                 "gerekce":  "Sartname 4-5 yem (5+ segment) istiyor; yem konumu rastgele oldugu icin otomasyon ust uste 4 yem toplayamadi (6 oturum, en iyi 4 segment). Ayni carpisma kosulu 3 segmentte 180 derece donusle uretildi; carpisma tespiti ve durma dogrulandi."
+                             }
+                         ]
+}

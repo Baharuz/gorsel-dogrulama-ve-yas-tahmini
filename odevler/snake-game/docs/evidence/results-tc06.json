@@ -1,0 +1,23 @@
+[
+    {
+        "Case":  "TC-06/1 BaÅŸlangÄ±Ã§ta skor 0 gÃ¶rÃ¼nÃ¼r",
+        "Expected":  "formda skor etiketi \"0\"",
+        "Actual":  "metinli alt kontrol=0, resim kutusu=2",
+        "Verdict":  "FAIL",
+        "Note":  "Formda hiÃ§ Label/STATIC yok; skor alanÄ± tasarlanmamÄ±ÅŸ"
+    },
+    {
+        "Case":  "TC-06/2 Yem yendikÃ§e skor artar",
+        "Expected":  "skor 1, 2, 3...",
+        "Actual":  "yem yendi=True, metinli kontrol=0",
+        "Verdict":  "FAIL",
+        "Note":  "Skor gÃ¶stergesi yok"
+    },
+    {
+        "Case":  "TC-06/3 Oyun sonunda toplam skor gÃ¶sterilir",
+        "Expected":  "mesajda/ekranda toplam skor",
+        "Actual":  "mesaj: \u0027You Lost\u0027",
+        "Verdict":  "FAIL",
+        "Note":  "Skor metni yok"
+    }
+]

@@ -1,0 +1,16 @@
+[
+    {
+        "Case":  "TC-03/1 Kendine Ã§arpÄ±nca oyun biter",
+        "Expected":  "You Lost mesajÄ±, oyun durur",
+        "Actual":  "180Â° dÃ¶nÃ¼ÅŸ [orta=  (orta denemesi 1: head=(322,243) bosluk=(300,217)) yÃ¶n=w ters(s):dialog] Â· mesaj: \u0027You Lost Lose\u0027",
+        "Verdict":  "PASS",
+        "Note":  "segment=3"
+    },
+    {
+        "Case":  "TC-03/2 GÃ¶vdenin yanÄ±ndan geÃ§mek oyunu bitirmez",
+        "Expected":  "Ã§arpÄ±ÅŸma olmaz, oyun sÃ¼rer",
+        "Actual":  "yÃ¶n=w; komÅŸu gÃ¶vde hÃ¼cresi gÃ¶rÃ¼ldÃ¼=True; oyun sÃ¼rÃ¼yor",
+        "Verdict":  "PASS",
+        "Note":  ""
+    }
+]
