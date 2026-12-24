@@ -85,6 +85,7 @@ python tests/compare_screens.py
 - `app/templates/`, `app/static/css/` ve `app/static/js/` tarayıcı arayüzünü içerir.
 - `tests/`: otomatik testler.
 - `docs/`: ister takibi ve başlangıç test senaryoları.
+- `odevler/`: ders kapsamındaki ek ödevler, testleri ve teslim kanıtları (`amiral-batti/`, `labirent-ve-fare/`, `snake-game/`, `testbird/`).
 
 ## API
 
@@ -105,6 +106,13 @@ curl.exe -s -F "image=@tests/fixtures/fruits_copied.jpg" http://127.0.0.1:5000/a
 [İster takibi](docs/REQUIREMENTS.md), [ORB yöntemi ve sınırları](docs/ORB.md) ve [CIFAKE değerlendirmesi](docs/AI_FORENSICS.md) ayrı belgelerde tutulur.
 
 Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
+
+## Ek ödevler (`odevler/`)
+
+- **Labirent ve Fare (RL 2D Oyun):** Python/Pygame tabanlı manuel, DFS keşfi + çevrimdışı Q-Learning bilgisayar ve LAN çok oyunculu modlarıyla tam proje, 19 birim test, dokümantasyon ve deney kanıtları ([README](odevler/labirent-ve-fare/README.md), [EK4 teslim raporu](odevler/labirent-ve-fare/TESLIM.md)).
+- **Amiral Battı:** Tkinter tabanlı bilgisayara karşı ve ağ üzerinden oyun, test senaryosu dokümanları ve E2E testleri ([E2E testleri](odevler/amiral-batti/tests/README.md)).
+- **Snake Game:** VB.NET WinForms oyunu, STD belgesi, E2E test betikleri ve 39/39 test raporu ([testler](odevler/snake-game/tests/README.md), [test raporu](odevler/snake-game/docs/TEST-RAPORU.md)).
+- **TestBird:** Onay ekran görüntüsü ([testbird.png](odevler/testbird/testbird.png)).
 
 ## Kişi tespiti (US5)
 

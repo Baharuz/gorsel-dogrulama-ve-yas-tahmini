@@ -1,0 +1,26 @@
+test_computer_finds_goal_and_counts (test_game.GameTests.test_computer_finds_goal_and_counts) ... ok
+test_generated_mazes_solvable (test_game.GameTests.test_generated_mazes_solvable) ... ok
+test_invalid_direction (test_game.GameTests.test_invalid_direction) ... ok
+test_manual_wall_and_win_counters (test_game.GameTests.test_manual_wall_and_win_counters) ... ok
+test_seed_and_dimension_validation (test_game.GameTests.test_seed_and_dimension_validation) ... ok
+test_start_is_goal (test_game.GameTests.test_start_is_goal) ... ok
+test_cancelled_connection_cannot_activate (test_game.NetworkTests.test_cancelled_connection_cannot_activate) ... ok
+test_close_pending_listener_releases_port (test_game.NetworkTests.test_close_pending_listener_releases_port) ... ok
+test_handshake_and_same_board (test_game.NetworkTests.test_handshake_and_same_board) ... ok
+test_host_wall_counts_both_peers (test_game.NetworkTests.test_host_wall_counts_both_peers) ... ok
+test_invalid_message_disconnects_without_crash (test_game.NetworkTests.test_invalid_message_disconnects_without_crash) ... ok
+test_invalid_state_rejected (test_game.NetworkTests.test_invalid_state_rejected) ... ok
+test_oversized_frame_closes_connection (test_game.NetworkTests.test_oversized_frame_closes_connection) ... ok
+test_real_tcp_client_win_rematch_and_disconnect (test_game.NetworkTests.test_real_tcp_client_win_rematch_and_disconnect) ... ok
+test_screens_events_and_restart (test_game.ScreenTests.test_screens_events_and_restart) ... ok
+test_action_depends_on_q (test_policy.PolicyTests.test_action_depends_on_q) ... ok
+test_bellman_target (test_policy.PolicyTests.test_bellman_target) ... ok
+test_frozen_policy (test_policy.PolicyTests.test_frozen_policy) ... ok
+test_requires_experience (test_policy.PolicyTests.test_requires_experience) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 2.679s
+
+OK
+pygame 2.6.1 (SDL 2.28.4, Python 3.13.7)
+Hello from the pygame community. https://www.pygame.org/contribute.html
