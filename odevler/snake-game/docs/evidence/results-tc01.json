@@ -1,4 +1,4 @@
-[
+﻿[
     {
         "Case":  "TC-01/1 Form açılışı",
         "Expected":  "Başlık \"Snake Game\", istemci 644x482",
@@ -8,22 +8,22 @@
     },
     {
         "Case":  "TC-01/2 Yılan ortada",
-        "Expected":  "(322,243)",
-        "Actual":  "(322,243)",
+        "Expected":  "(322,231) ± 5",
+        "Actual":  "(322,231)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
         "Case":  "TC-01/3 Yem görünür ve alan içinde",
         "Expected":  "12..622 x 16..460 arası kırmızı kutu",
-        "Actual":  "(507,134)",
+        "Actual":  "(412,147)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
         "Case":  "TC-01/4 Tuş yokken hareketsiz",
         "Expected":  "konum değişmez",
-        "Actual":  "(322,243) -\u003e (322,243)",
+        "Actual":  "(322,231) -\u003e (322,231)",
         "Verdict":  "PASS",
         "Note":  ""
     },
@@ -37,28 +37,28 @@
     {
         "Case":  "TC-01/5.a \u0027a\u0027 tuşu sol",
         "Expected":  "dx~-20 dy~0",
-        "Actual":  "dx=-40 dy=0",
+        "Actual":  "dx=-50 dy=-10 · ters yön koruması: önce \u0027w\u0027",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
         "Case":  "TC-01/5.w \u0027w\u0027 tuşu yukarı",
         "Expected":  "dx~0 dy~-20",
-        "Actual":  "dx=-10 dy=-50",
+        "Actual":  "dx=-10 dy=-60",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
         "Case":  "TC-01/5.s \u0027s\u0027 tuşu aşağı",
         "Expected":  "dx~0 dy~20",
-        "Actual":  "dx=0 dy=50",
+        "Actual":  "dx=-10 dy=50 · ters yön koruması: önce \u0027a\u0027",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
         "Case":  "TC-01/Ek Ok tuşu (Right)",
         "Expected":  "şartnamede geçmiyor, bilgi",
-        "Actual":  "dx=0 dy=70",
+        "Actual":  "dx=0 dy=60",
         "Verdict":  "PASS",
         "Note":  "Ok tuşu yön değiştirmez (yalnız a/d/w/s)"
     }

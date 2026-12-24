@@ -1,30 +1,30 @@
-[
+﻿[
     {
         "Case":  "TC-05 d -\u003e a",
         "Expected":  "yön değişmez, oyun sürer",
-        "Actual":  "yön değişti=False, oyun bitti (\u0027You Lost Lose\u0027)",
-        "Verdict":  "FAIL",
-        "Note":  "(472,193) -\u003e (492,193) d=(20,0) · mesaj: \u0027You Lost Lose\u0027"
+        "Actual":  "yön değişti=False, oyun sürüyor",
+        "Verdict":  "PASS",
+        "Note":  "(372,231) -\u003e (442,231) d=(70,0) · mesaj yok"
     },
     {
         "Case":  "TC-05 a -\u003e d",
         "Expected":  "yön değişmez, oyun sürer",
-        "Actual":  "yön değişti=False, oyun bitti (\u0027You Lost Lose\u0027)",
-        "Verdict":  "FAIL",
-        "Note":  "(512,63) -\u003e (492,63) d=(-20,0) · mesaj: \u0027You Lost Lose\u0027"
+        "Actual":  "yön değişti=False, oyun sürüyor",
+        "Verdict":  "PASS",
+        "Note":  "(242,261) -\u003e (182,261) d=(-60,0) · mesaj yok"
     },
     {
         "Case":  "TC-05 w -\u003e s",
         "Expected":  "yön değişmez, oyun sürer",
-        "Actual":  "yön değişti=True, oyun bitti (\u0027You Lost Lose\u0027)",
-        "Verdict":  "FAIL",
-        "Note":  "(412,353) -\u003e (412,363) d=(0,10) · mesaj: \u0027You Lost Lose\u0027"
+        "Actual":  "yön değişti=False, oyun sürüyor",
+        "Verdict":  "PASS",
+        "Note":  "(352,151) -\u003e (352,91) d=(0,-60) · mesaj yok"
     },
     {
         "Case":  "TC-05 s -\u003e w",
         "Expected":  "yön değişmez, oyun sürer",
-        "Actual":  "yön değişti=False, oyun bitti (\u0027You Lost Lose\u0027)",
-        "Verdict":  "FAIL",
-        "Note":  "(552,153) -\u003e (552,173) d=(0,20) · mesaj: \u0027You Lost Lose\u0027"
+        "Actual":  "yön değişti=False, oyun sürüyor",
+        "Verdict":  "PASS",
+        "Note":  "(282,311) -\u003e (282,371) d=(0,60) · mesaj yok"
     }
 ]

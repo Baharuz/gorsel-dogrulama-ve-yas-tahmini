@@ -1,15 +1,15 @@
-[
+﻿[
     {
         "Case":  "TC-03/1 Kendine çarpınca oyun biter",
         "Expected":  "You Lost mesajı, oyun durur",
-        "Actual":  "180° dönüş [orta=  (orta denemesi 1: head=(322,243) bosluk=(300,217)) yön=w ters(s):dialog] · mesaj: \u0027You Lost Lose\u0027",
+        "Actual":  "kapalı kare [yön=w yön-eki=1 baş=(302,241) boşluk=(sağ320/sol290/üst225/alt195) kenar=4 adımlar=10/10/10/10 döngü-kapandı=False iz=d:302,201+10 s:312,201+10 a:322,201+10 w:332,201+10] · mesaj: \u0027You Lost\r\nToplam Skor: 5\u0027 · duvara en yakın konum 185 px (duvar çarpışması imkânsız)",
         "Verdict":  "PASS",
-        "Note":  "segment=3"
+        "Note":  "segment=6"
     },
     {
         "Case":  "TC-03/2 Gövdenin yanından geçmek oyunu bitirmez",
         "Expected":  "çarpışma olmaz, oyun sürer",
-        "Actual":  "yön=w; komşu gövde hücresi görüldü=True; oyun sürüyor",
+        "Actual":  "yön=a; komşu gövde hücresi görüldü=True; oyun sürüyor",
         "Verdict":  "PASS",
         "Note":  ""
     }

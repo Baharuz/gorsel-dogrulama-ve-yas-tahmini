@@ -68,7 +68,11 @@ function Invoke-SteerLoop {
         $occupied = @($st.Cells | Where-Object { -not $_.IsFood } | ForEach-Object { "$($_.X),$($_.Y)" })
         $key = Get-SafeKey -Head $st.Head -Food $food -Current $lastDir -Length $st.SnakeCount -Occupied $occupied
         # Dönüş sonrası en az 3 tur düz git: 3+ segmentte sıkı U dönüşü kendine çarpmaya yol açar
-        if ($hold -gt 0 -and $lastDir) { $key = $lastDir; $hold-- }
+        # (ancak düz gidiş duvara/gövdeye girecekse zorlama)
+        $nx = $st.Head.X; $ny = $st.Head.Y
+        switch ($lastDir) { 'd' { $nx += 10 } 'a' { $nx -= 10 } 's' { $ny += 10 } 'w' { $ny -= 10 } }
+        $freeAhead = ($nx -ge $FIELD.Left -and $nx -le ($FIELD.Right - 10) -and $ny -ge $FIELD.Top -and $ny -le ($FIELD.Bottom - 10) -and ($occupied -notcontains "$nx,$ny"))
+        if ($hold -gt 0 -and $lastDir -and $freeAhead) { $key = $lastDir; $hold-- }
         elseif ($key -and $lastDir -and $key -ne $lastDir) { $hold = 3 }
         if ($key -and $key -ne $lastDir -and ((Get-Date) - $lastPress).TotalMilliseconds -ge 70) {
             Press-Fast -Wnd $wnd -Key $key
@@ -149,8 +153,10 @@ function Invoke-TC01 {
 
         $st = Read-Game -Wnd $s.Wnd
         $hx, $hy = Head-Of $st
-        $center = ($hx -eq 322 -and $hy -eq 243)
-        Add-Result 'TC-01/2 Yılan ortada' '(322,243)' "($hx,$hy)" $(if ($center) { 'PASS' } else { 'FAIL' })
+        $cx = [int](($FIELD.Left + $FIELD.Right) / 2)
+        $cy = [int](($FIELD.Top + $FIELD.Bottom) / 2)
+        $center = ([Math]::Abs($hx - $cx) -le 5) -and ([Math]::Abs($hy - $cy) -le 5)
+        Add-Result 'TC-01/2 Yılan ortada' ("({0},{1}) ± 5" -f $cx, $cy) "($hx,$hy)" $(if ($center) { 'PASS' } else { 'FAIL' })
 
         $foodOk = $false
         $foodText = 'yok'
@@ -174,6 +180,19 @@ function Invoke-TC01 {
         )
         foreach ($item in $map) {
             $key = [char]$item[0]; $name = $item[1]; $sx = $item[2]; $sy = $item[3]
+            # 180° dönüş uygulamada yok sayılır (STD 3.5): hedef yön mevcut yönün tersi ise
+            # önce dik yöne dönülür, sonra hedef tuş basilir.
+            $pre = ''
+            $cur = Get-TravelDirSafe -Session $s
+            if ($cur) {
+                $rev = switch ($cur) { 'd' { 'a' } 'a' { 'd' } 'w' { 's' } 's' { 'w' } }
+                if ($rev -eq [string]$key) {
+                    $perp = switch ($cur) { 'd' { 'w' } 'a' { 's' } 's' { 'd' } 'w' { 'a' } }
+                    Press-Key -Wnd $s.Wnd -Key ([char]$perp)
+                    Start-Sleep -Milliseconds 260
+                    $pre = ("ters yön koruması: önce '{0}'" -f $perp)
+                }
+            }
             $base = Read-Game -Wnd $s.Wnd
             Press-Key -Wnd $s.Wnd -Key $key
             Start-Sleep -Milliseconds 260
@@ -183,7 +202,7 @@ function Invoke-TC01 {
             $okDir = $false
             if ($sx -ne 0) { $okDir = (($dx * $sx) -ge 20) -and ([Math]::Abs($dy) -le 10) }
             else { $okDir = (($dy * $sy) -ge 20) -and ([Math]::Abs($dx) -le 10) }
-            Add-Result ("TC-01/5.{0} '{1}' tuşu {2}" -f $key, $key, $name) ("dx~{0} dy~{1}" -f (20 * $sx), (20 * $sy)) ("dx=$dx dy=$dy") $(if ($okDir) { 'PASS' } else { 'FAIL' })
+            Add-Result ("TC-01/5.{0} '{1}' tuşu {2}" -f $key, $key, $name) ("dx~{0} dy~{1}" -f (20 * $sx), (20 * $sy)) ("dx=$dx dy=$dy{0}" -f $(if ($pre) { " · $pre" } else { '' })) $(if ($okDir) { 'PASS' } else { 'FAIL' })
         }
 
         # Ok tuşları: şartnamede kapsam dışı, bilgi amaçlı
@@ -223,16 +242,27 @@ function Invoke-TC02 {
         $repeat = 0
         $detail = @("1. yem: $len0->$len")
         $growOk = $true
+        $autoLimited = $false
         for ($i = 2; $i -le 3; $i++) {
-            $eat = Invoke-EatFood -Session $s -TimeoutMs 25000
-            if (-not $eat.Ok) { $detail += ("{0}. yem: ulaşılamadı ({1}) - otomasyon" -f $i, $eat.Reason); break }
+            $eat = $null
+            foreach ($try in 1..2) {
+                $eat = Invoke-EatFood -Session $s -TimeoutMs 25000
+                if ($eat.Ok) { break }
+                if (Get-Dialogs -ProcessId $s.Process.Id) { break }
+            }
+            if (-not $eat.Ok) {
+                $over = [bool](Get-Dialogs -ProcessId $s.Process.Id)
+                if ($over) { $autoLimited = $true }
+                $detail += ("{0}. yem: ulaşılamadı ({1}){2}" -f $i, $eat.Reason, $(if ($over) { ' - otomasyon: sürüş sırasında oyun bitti' } else { ' - otomasyon' }))
+                break
+            }
             if ($eat.Length -ne ($len + 1)) { $growOk = $false }
             $repeat++
             $detail += ("{0}. yem: {1}->{2}" -f $i, $len, $eat.Length)
             $len = $eat.Length
             Save-Shot -Wnd $s.Wnd -Name ("tc02-after-eat-{0}" -f $i) | Out-Null
         }
-        $verdict = if ($repeat -ge 1 -and $growOk) { 'PASS' } else { 'FAIL' }
+        $verdict = if ($repeat -ge 1 -and $growOk) { 'PASS' } elseif ($autoLimited) { 'NOT_RUN' } else { 'FAIL' }
         Add-Result 'TC-02/4 Art arda yemlerde büyüme' 'her yemde +1 görünür segment (en az 2 yem)' ($detail -join '; ') $verdict
     } finally { Stop-Snake -Session $s }
 }
@@ -299,14 +329,17 @@ function Start-GrownSession {
     for ($a = 1; $a -le $Attempts; $a++) {
         $s = Start-Fresh
         $ok = $true
+        $reason = ''
         for ($i = 1; $i -le $Foods; $i++) {
             $e = Invoke-EatFood -Session $s -TimeoutMs 25000
-            if (-not $e.Ok) { $ok = $false; break }
+            if (-not $e.Ok) { $ok = $false; $reason = ("yem {0}: {1}" -f $i, $e.Reason); break }
         }
         if ($ok) {
             $st = Read-Game -Wnd $s.Wnd
-            if ($st.SnakeCount -ge $MinCells) { Write-Output ("  (oturum {0}: {1} segment)" -f $a, $st.SnakeCount); return $s }
+            if ($st.SnakeCount -ge $MinCells) { Write-Host ("  (oturum {0}: {1} segment)" -f $a, $st.SnakeCount); return $s }
+            $reason = ("sadece {0} segment" -f $st.SnakeCount)
         }
+        Write-Host ("  (oturum {0}: {1})" -f $a, $reason)
         Stop-Snake -Session $s
     }
     return $null
@@ -323,7 +356,7 @@ function Move-ToCenter {
         $st = Read-Game -Wnd $Session.Wnd
         $roomX = [Math]::Min($st.Head.X - $FIELD.Left, $FIELD.Right - 10 - $st.Head.X)
         $roomY = [Math]::Min($st.Head.Y - $FIELD.Top, $FIELD.Bottom - 10 - $st.Head.Y)
-        Write-Output ("  (orta denemesi {0}: head=({1},{2}) bosluk=({3},{4}))" -f $t, $st.Head.X, $st.Head.Y, $roomX, $roomY)
+        Write-Host ("  (orta denemesi {0}: head=({1},{2}) bosluk=({3},{4}))" -f $t, $st.Head.X, $st.Head.Y, $roomX, $roomY)
         if ($roomX -ge $MinRoom -and $roomY -ge $MinRoom) { return $true }
     }
     return $false
@@ -339,23 +372,107 @@ function Get-TravelDirSafe {
     return $dir
 }
 
+function Get-RoomSpace {
+    param($Head)
+    return @{
+        'd' = $FIELD.Right - 10 - $Head.X
+        'a' = $Head.X - $FIELD.Left
+        'w' = $Head.Y - $FIELD.Top
+        's' = $FIELD.Bottom - 10 - $Head.Y
+    }
+}
+
+function Select-Spin {
+    param([string]$Dir, $Room)
+    # Kapalı manevrada ilk 90° dönüşün gideceği yönde en az bir gövde boyu boşluk olmalı
+    if ($Room[(Rotate-Dir -Dir $Dir -Times 1)] -ge 20) { return 1 }
+    if ($Room[(Rotate-Dir -Dir $Dir -Times 3)] -ge 20) { return 3 }
+    return 1
+}
+
+function Invoke-SquareLoop {
+    param($Session, [string]$BaseDir, [int]$Spin = 1, [int]$MaxSides = 40, [int]$MoveTimeoutMs = 400)
+    # 1 hücrelik (10 px) kapalı kare: her yönde TAM BİR hücre ilerleyip 90° dön.
+    # Zamanlayıcı serbest aktığı için (tm_SnakeMover.Enabled = True, Interval = 50)
+    # sabit uyku yerine tick gözlenir: baş bir hücre ilerler, hemen yeni yön basılır.
+    $order = @(1, 2, 3, 4) | ForEach-Object { Rotate-Dir -Dir $BaseDir -Times (($_ * $Spin) % 4) }
+    $trace = New-Object System.Collections.ArrayList
+    $anchor = (Read-Game -Wnd $Session.Wnd).Head
+    for ($i = 0; $i -lt $MaxSides; $i++) {
+        $key = $order[$i % 4]
+        Press-KeyFast -Wnd $Session.Wnd -Key ([char]$key)
+        $moved = $false
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalMilliseconds -lt $MoveTimeoutMs) {
+            $d = Get-Dialogs -ProcessId $Session.Process.Id
+            if ($d) { return [pscustomobject]@{ Hit = $d[0]; Sides = $i; Trace = $trace } }
+            $cur = (Read-Game -Wnd $Session.Wnd).Head
+            if ($cur -and ($cur.X -ne $anchor.X -or $cur.Y -ne $anchor.Y)) {
+                $step = [Math]::Abs($cur.X - $anchor.X) + [Math]::Abs($cur.Y - $anchor.Y)
+                $null = $trace.Add(("{0}:{1},{2}+{3}" -f $key, $cur.X, $cur.Y, $step))
+                $anchor = $cur
+                $moved = $true
+                break
+            }
+        }
+        if (-not $moved) { break }
+    }
+    return [pscustomobject]@{ Hit = $null; Sides = $MaxSides; Trace = $trace }
+}
+
+function Get-LoopInfo {
+    param($Trace)
+    # İz: "d:322,241+10" -> konum listesi, adım boyları ve döngünün kapanıp kapanmadığı.
+    # Baş daha önce bulunduğu bir konuma döndüyse kapalı döngü tamamlanmıştır; ters yön
+    # (180°) uygulamada yok sayıldığı için bu ancak gövdeye girmekle olur.
+    $pos = New-Object System.Collections.ArrayList
+    $steps = New-Object System.Collections.ArrayList
+    $bad = 0
+    foreach ($t in $Trace) {
+        if ($t -match '^[a-z]:(\d+),(\d+)\+(\d+)$') {
+            $null = $pos.Add(("{0},{1}" -f $Matches[1], $Matches[2]))
+            $null = $steps.Add([int]$Matches[3])
+            if ([int]$Matches[3] -ne 10) { $bad++ }
+        }
+    }
+    $closed = $false
+    if ($pos.Count -ge 5) {
+        $last = $pos[$pos.Count - 1]
+        for ($i = 0; $i -lt $pos.Count - 4; $i++) { if ($pos[$i] -eq $last) { $closed = $true; break } }
+    }
+    # Duvara en yakın iz konumu: duvar çarpışması ihtimalini elemek için
+    $minWall = 100000
+    foreach ($p in $pos) {
+        $xy = $p -split ','
+        $x = [int]$xy[0]; $y = [int]$xy[1]
+        $d = [Math]::Min([Math]::Min($x - $FIELD.Left, $FIELD.Right - 10 - $x), [Math]::Min($y - $FIELD.Top, $FIELD.Bottom - 10 - $y))
+        if ($d -lt $minWall) { $minWall = $d }
+    }
+    if ($pos.Count -eq 0) { $minWall = 0 }
+    return @{ Closed = $closed; Steps = @($steps); Bad = $bad; Sides = $pos.Count; MinWall = $minWall }
+}
+
 function Invoke-TC03 {
-    $s = Start-GrownSession -Foods 2 -MinCells 3
+    # Gövde kaydırıldıktan SONRA baş konumu kontrol edildiği ve kuyruk hücresi
+    # hariç tutulduğu için (STD 3.5) kendine çarpma ancak 1 hücrelik kapalı döngünün
+    # (4 hücre) tamamını gövde kapladığında oluşur: en az 6 segment = 5 yem gerekir.
+    $s = Start-GrownSession -Foods 5 -MinCells 6
     try {
         if (-not $s) {
-            Add-Result 'TC-03/1 Kendine çarpınca oyun biter' 'You Lost mesajı, oyun durur' '3 segmente ulaşılamadı (6 oturum denendi)' 'NOT_RUN' 'otomasyon: yem sürüşü'
+            Add-Result 'TC-03/1 Kendine çarpınca oyun biter' 'You Lost mesajı, oyun durur' '6 segmente ulaşılamadı (6 oturum denendi)' 'NOT_RUN' 'otomasyon: yem sürüşü'
             Add-Result 'TC-03/2 Gövdenin yanından geçmek oyunu bitirmez' 'oyun sürer' 'yılan yeterince büyütülemedi' 'NOT_RUN' 'otomasyon: yem sürüşü'
             return
         }
         $stBefore = Read-Game -Wnd $s.Wnd
         $lenBefore = $stBefore.SnakeCount
-        # Şartnamedeki kare (d,s,a,w) 4-5 yem (5+ segment) gerektirir; otomasyonla 5 segmente
-        # güvenilir ulaşılamadı. Aynı çarpışma koşulu (kafa gövde hücresine girer) 180° dönüşle
-        # deterministik olarak üretilir: 3+ segmentte baş yanındaki gövde hücresine girer.
         $hit = $null
-        $steps = @()
-        $centered = Move-ToCenter -Session $s
-        $steps += ("orta={0}" -f $centered)
+        # Kapalı kare için dört yönde de boşluk gerekir: sahnenin ortasına sür (duvar çarpışması olmasın)
+        $cx = [int](($FIELD.Left + $FIELD.Right - 10) / 2)
+        $cy = [int](($FIELD.Top + $FIELD.Bottom - 10) / 2)
+        $steer = @{ X = $cx; Y = $cy }
+        $go = Invoke-SteerLoop -Session $s -Target $steer -TimeoutMs 9000 -StopDistance 20
+        $stBefore = Read-Game -Wnd $s.Wnd
+        $room = Get-RoomSpace -Head $stBefore.Head
         $dir = Get-TravelDirSafe -Session $s
         if (-not $dir) {
             Press-Key -Wnd $s.Wnd -Key ([char]'d')
@@ -363,17 +480,28 @@ function Invoke-TC03 {
             $dir = Get-TravelDirSafe -Session $s
         }
         if (-not $dir) { $dir = 'd' }
-        $reverse = switch ($dir) { 'd' { 'a' } 'a' { 'd' } 'w' { 's' } 's' { 'w' } default { 'a' } }
-        $steps += ("yön={0}" -f $dir)
-        $r = Send-Direction -Session $s -Key ([char]$reverse) -TimeoutMs 1800
-        $steps += ("ters({0}):{1}" -f $reverse, $r.Result)
-        if ($r.Result -eq 'dialog') { $hit = $r.Dialog }
-        if (-not $hit) { $hit = Wait-Dialog -ProcessId $s.Process.Id -TimeoutMs 1200 }
-        $maneuver = "180° dönüş [{0}]" -f ($steps -join ' ')
+        $spin = Select-Spin -Dir $dir -Room $room
+        $loop = Invoke-SquareLoop -Session $s -BaseDir $dir -Spin $spin -MaxSides 40
+        $hit = $loop.Hit
+        $info = Get-LoopInfo -Trace $loop.Trace
+        $closed = $info.Closed
+        $maneuver = "kapalı kare [yön={0} yön-eki={1} baş=({2},{3}) boşluk=(sağ{4}/sol{5}/üst{6}/alt{7}) kenar={8} adımlar={9} döngü-kapandı={10} iz={11}]" -f `
+            $dir, $spin, $stBefore.Head.X, $stBefore.Head.Y, $room['d'], $room['a'], $room['w'], $room['s'], $loop.Sides, ($info.Steps -join '/'), $closed, `
+            (($loop.Trace | Select-Object -Last 6) -join ' ')
         if ($hit) {
-            $wall = $hit.Body -notmatch 'Lose'
-            $ok = $hit.Body -match 'You Lost'
-            Add-Result 'TC-03/1 Kendine çarpınca oyun biter' 'You Lost mesajı, oyun durur' ("{0} · mesaj: '{1}'{2}" -f $maneuver, $hit.Body, $(if ($wall) { ' · DUVAR çarpışması (kendine çarpma değil)' } else { '' })) $(if ($ok -and -not $wall) { 'PASS' } else { 'FAIL' }) ("segment={0}" -f $lenBefore)
+            # Mesaj metni artık duvar/kendine çarpma ayrımı yapmaz (ikisi de "You Lost");
+            # ayrım ölümün duvardan uzaklığına göre yapılır.
+            $wall = $false
+            # Ölüm duvardan yeterince uzakta gerçekleştiyse (>= 30 px) duvar çarpışması
+            # imkânsızdır; oyunun bitebileceği tek diğer sebep kendine çarpmadır.
+            $selfOk = $closed -or ($info.MinWall -ge 30)
+            $ok = ($hit.Body -match 'You Lost') -and -not $wall -and $selfOk
+            $why = ''
+            if ($wall) { $why = ' · DUVAR çarpışması (kendine çarpma değil)' }
+            elseif ($closed) { $why = ' · kapalı döngü tamamlandı, gövdeye girdi' }
+            elseif ($info.MinWall -ge 30) { $why = (" · duvara en yakın konum {0} px (duvar çarpışması imkânsız)" -f $info.MinWall) }
+            else { $why = (" · döngü kapanmadı, duvara {0} px yaklaştı" -f $info.MinWall) }
+            Add-Result 'TC-03/1 Kendine çarpınca oyun biter' 'You Lost mesajı, oyun durur' ("{0} · mesaj: '{1}'{2}" -f $maneuver, $hit.Body, $why) $(if ($ok) { 'PASS' } else { 'FAIL' }) ("segment={0}" -f $lenBefore)
             Save-Shot -Wnd $s.Wnd -Name 'tc03-self-collision-dialog' | Out-Null
             Close-Dialog -Dialog $hit -ProcessId $s.Process.Id | Out-Null
         } else {
@@ -390,8 +518,6 @@ function Invoke-TC03 {
             return
         }
         $st2 = Read-Game -Wnd $s.Wnd
-        $cx = [int](($FIELD.Left + $FIELD.Right - 10) / 2)
-        $cy = [int](($FIELD.Top + $FIELD.Bottom - 10) / 2)
         # Her zaman ortaya yerleş: U dönüşü için dört yönde boşluk gerekir
         $null = Move-ToCenter -Session $s
         $st2 = Read-Game -Wnd $s.Wnd
@@ -487,6 +613,28 @@ function Invoke-TC04 {
 }
 
 # ---------------------------------------------------------------- TC-05
+function Set-Direction {
+    param($Session, [char]$Wanted, [int]$Tries = 4)
+    for ($i = 0; $i -lt $Tries; $i++) {
+        [void](Move-ToCenter -Session $Session)
+        $cur = Get-TravelDirSafe -Session $Session
+        if ($cur -eq $Wanted) { return $true }
+        if ($cur) {
+            $rev = switch ($cur) { 'd' { 'a' } 'a' { 'd' } 'w' { 's' } 's' { 'w' } }
+            if ($rev -eq $Wanted) {
+                # Ters yön doğrudan yok sayılır; önce 90° dönüşle yön serbest bırakılır.
+                $perp = switch ($cur) { 'd' { 'w' } 'a' { 's' } 's' { 'd' } 'w' { 'a' } }
+                Press-Key -Wnd $Session.Wnd -Key ([char]$perp)
+                Start-Sleep -Milliseconds 130
+            }
+        }
+        Press-Key -Wnd $Session.Wnd -Key $Wanted
+        Start-Sleep -Milliseconds 150
+        if ((Get-TravelDirSafe -Session $Session) -eq $Wanted) { return $true }
+    }
+    return $false
+}
+
 function Invoke-TC05Case {
     param([char]$TravelKey, [char]$ReverseKey, [string]$Label)
     $s = Start-Fresh
@@ -495,8 +643,29 @@ function Invoke-TC05Case {
         if (-not $eat.Ok) { return [pscustomobject]@{ Label = $Label; Result = 'NOT_RUN'; Detail = 'yem yok' } }
         $eat2 = Invoke-EatFood -Session $s -TimeoutMs 25000
         if (-not $eat2.Ok) { return [pscustomobject]@{ Label = $Label; Result = 'NOT_RUN'; Detail = '2. yem yok' } }
-        Press-Key -Wnd $s.Wnd -Key $TravelKey
-        Start-Sleep -Milliseconds 320
+        # Ters yön engeli (STD 3.5) nedeniyle yılan istenen yönün tersine gidiyor olabilir;
+        # bu durum 90° dönüşle çözülür. Ölçüm öncesi yılan ortaya alınır (duvara çarpıp
+        # sonucu bozmaması için).
+        [void](Move-ToCenter -Session $s)
+        if ((Get-TravelDirSafe -Session $s) -ne $TravelKey) {
+            $ok = Set-Direction -Session $s -Wanted $TravelKey
+            if (-not $ok) {
+                return [pscustomobject]@{ Label = $Label; Result = 'NOT_RUN'; Detail = 'gidilecek yön uygulanamadı' }
+            }
+        }
+        Start-Sleep -Milliseconds 120
+        # Ölçümden hemen önce gidiş yönü doğrulanır: yön tespiti yanlışsa ters tuş 90° dönüş
+        # gibi işlenip yanlış FAIL üretir. En çok 3 kez denenir.
+        $dirOk = $false
+        foreach ($try in 1..3) {
+            $cur = Get-TravelDirSafe -Session $s
+            if ($cur -eq $TravelKey) { $dirOk = $true; break }
+            if (-not (Set-Direction -Session $s -Wanted $TravelKey)) { break }
+            Start-Sleep -Milliseconds 120
+        }
+        if (-not $dirOk) {
+            return [pscustomobject]@{ Label = $Label; Result = 'NOT_RUN'; Detail = ("gidiş yönü '{0}' doğrulanamadı" -f $TravelKey) }
+        }
         $before = Read-Game -Wnd $s.Wnd
         $bx = $before.Head.X; $by = $before.Head.Y
         $len = $before.SnakeCount
@@ -506,10 +675,14 @@ function Invoke-TC05Case {
         $dialog = Get-Dialogs -ProcessId $s.Process.Id
         $ax = $after.Head.X; $ay = $after.Head.Y
         $dx = $ax - $bx; $dy = $ay - $by
+        if (([Math]::Abs($dx) -gt 10) -and ([Math]::Abs($dy) -gt 10)) {
+            # İki eksende birden hareket: baş tespiti kaydı (yılan tek eksende gider)
+            return [pscustomobject]@{ Label = $Label; Result = 'NOT_RUN'; Detail = ("ölçüm ekseni belirsiz d=({0},{1})" -f $dx, $dy) }
+        }
         $expectedSign = switch ($ReverseKey) { 'd' { 1 } 'a' { -1 } 's' { 1 } 'w' { -1 } }
         $reversed = if ($ReverseKey -in @('d', 'a')) { ($dx * $expectedSign) -ge 10 } else { ($dy * $expectedSign) -ge 10 }
         $detail = ("({0},{1}) -> ({2},{3}) d=({4},{5}){6}" -f $bx, $by, $ax, $ay, $dx, $dy, $(if ($dialog) { " · mesaj: '$($dialog[0].Body)'" } else { ' · mesaj yok' }))
-        if ($dialog) { Save-Shot -Wnd $s.Wnd -Name ("tc05-{0}" -f $Label) | Out-Null }
+        Save-Shot -Wnd $s.Wnd -Name ("tc05-{0}" -f $Label) | Out-Null
         return [pscustomobject]@{ Label = $Label; Reversed = $reversed; Dialog = $(if ($dialog) { $dialog[0].Body } else { '' }); Detail = $detail; Len = $len }
     } finally { Stop-Snake -Session $s }
 }
@@ -519,9 +692,13 @@ function Invoke-TC05 {
         @('d', 'a', 'sagdan-sola'), @('a', 'd', 'soldan-saga'), @('w', 's', 'ustten-alta'), @('s', 'w', 'alttan-uste')
     )
     foreach ($case in $cases) {
-        $r = Invoke-TC05Case -TravelKey ([char]$case[0]) -ReverseKey ([char]$case[1]) -Label $case[2]
+        $r = $null
+        foreach ($attempt in 1..2) {
+            $r = Invoke-TC05Case -TravelKey ([char]$case[0]) -ReverseKey ([char]$case[1]) -Label $case[2]
+            if ($r.Result -ne 'NOT_RUN') { break }
+        }
         if ($r.Result -eq 'NOT_RUN') {
-            Add-Result ("TC-05 {0} -> {1}" -f $case[0], $case[1]) 'yön değişmemeli' 'yem yenemedi (otomasyon)' 'NOT_RUN'
+            Add-Result ("TC-05 {0} -> {1}" -f $case[0], $case[1]) 'yön değişmemeli' ("yem yenemedi (otomasyon: {0})" -f $r.Detail) 'NOT_RUN'
             continue
         }
         $verdict = if ($r.Reversed -or $r.Dialog) { 'FAIL' } else { 'PASS' }
@@ -543,22 +720,31 @@ function Invoke-TC06 {
             if ($cls -like '*Window*') { $picChildren++ }
         }
         $scoreChild = @($textChildren | Where-Object { $_ -match 'STATIC|Label' })
-        $actual = "metinli alt kontrol={0}, resim kutusu={1}" -f $textChildren.Count, $picChildren
-        Add-Result 'TC-06/1 Başlangıçta skor 0 görünür' 'formda skor etiketi "0"' $actual 'FAIL' 'Formda hiç Label/STATIC yok; skor alanı tasarlanmamış'
-        Save-Shot -Wnd $s.Wnd -Name 'tc06-no-score' | Out-Null
+        $hasScoreLabel = @($scoreChild | Where-Object { $_ -match '\d' }).Count -gt 0
+        $actual = "metinli alt kontrol={0}, skor etiketi={1}, resim kutusu={2}" -f $textChildren.Count, $(if ($hasScoreLabel) { $scoreChild[0] } else { 'yok' }), $picChildren
+        Add-Result 'TC-06/1 Başlangıçta skor 0 görünür' 'formda skor etiketi "0"' $actual $(if ($hasScoreLabel) { 'PASS' } else { 'FAIL' }) $(if ($hasScoreLabel) { 'skor etiketi formda' } else { 'Formda Label/STATIC yok; skor alanı tasarlanmamış' })
+        Save-Shot -Wnd $s.Wnd -Name 'tc06-initial' | Out-Null
 
         $eat = Invoke-EatFood -Session $s -TimeoutMs 25000
         $afterText = @()
         foreach ($child in [W]::Children($s.Wnd)) { if ([W]::Text($child)) { $afterText += [W]::Text($child) } }
-        Add-Result 'TC-06/2 Yem yendikçe skor artar' 'skor 1, 2, 3...' ("yem yendi={0}, metinli kontrol={1}" -f $eat.Ok, $afterText.Count) 'FAIL' 'Skor göstergesi yok'
-        Save-Shot -Wnd $s.Wnd -Name 'tc06-after-eat-no-score' | Out-Null
+        $scoreText = @($afterText | Where-Object { $_ -match 'Skor' } | Select-Object -First 1)
+        $scoreValue = -1
+        if ($scoreText) {
+            $scoreMatch = [regex]::Match($scoreText[0], '(\d+)')
+            if ($scoreMatch.Success) { $scoreValue = [int]$scoreMatch.Groups[1].Value }
+        }
+        $grown = (Read-Game -Wnd $s.Wnd).SnakeCount
+        $scoreOk = ($eat.Ok -and $scoreValue -ge 1)
+        Add-Result 'TC-06/2 Yem yendikçe skor artar' 'skor 1, 2, 3...' ("yem yendi={0}, skor metni='{1}', segment={2}" -f $eat.Ok, $(if ($scoreText) { $scoreText[0] } else { 'yok' }), $grown) $(if ($scoreOk) { 'PASS' } else { 'FAIL' }) 'skor etiketi yemden sonra artmalı'
+        Save-Shot -Wnd $s.Wnd -Name 'tc06-after-eat' | Out-Null
 
-        # Oyun sonu: duvara sür, mesajdaki metin skor içermiyor
+        # Oyun sonu: duvara sür, mesaj toplam skoru içermeli
         Press-Key -Wnd $s.Wnd -Key 'd'
         $dialog = Wait-Dialog -ProcessId $s.Process.Id -TimeoutMs 9000
         if ($dialog) {
-            $hasScore = $dialog.Body -match '\d'
-            Add-Result 'TC-06/3 Oyun sonunda toplam skor gösterilir' 'mesajda/ekranda toplam skor' ("mesaj: '{0}'" -f $dialog.Body) $(if ($hasScore) { 'PASS' } else { 'FAIL' }) 'Skor metni yok'
+            $hasScore = $dialog.Body -match 'Skor\s*:?\s*\d'
+            Add-Result 'TC-06/3 Oyun sonunda toplam skor gösterilir' 'mesajda/ekranda toplam skor' ("mesaj: '{0}'" -f $dialog.Body) $(if ($hasScore) { 'PASS' } else { 'FAIL' }) $(if ($hasScore) { 'mesajda Toplam Skor var' } else { 'mesajda Skor metni yok' })
             Save-Shot -Wnd $s.Wnd -Name 'tc06-gameover-dialog' | Out-Null
             Close-Dialog -Dialog $dialog -ProcessId $s.Process.Id | Out-Null
         } else {

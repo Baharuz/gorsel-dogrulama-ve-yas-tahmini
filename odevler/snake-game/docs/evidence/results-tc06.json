@@ -1,23 +1,23 @@
-[
+﻿[
     {
         "Case":  "TC-06/1 Başlangıçta skor 0 görünür",
         "Expected":  "formda skor etiketi \"0\"",
-        "Actual":  "metinli alt kontrol=0, resim kutusu=2",
-        "Verdict":  "FAIL",
-        "Note":  "Formda hiç Label/STATIC yok; skor alanı tasarlanmamış"
+        "Actual":  "metinli alt kontrol=1, skor etiketi=WindowsForms10.STATIC.app.0.378734a:\u0027Skor: 0\u0027, resim kutusu=3",
+        "Verdict":  "PASS",
+        "Note":  "skor etiketi formda"
     },
     {
         "Case":  "TC-06/2 Yem yendikçe skor artar",
         "Expected":  "skor 1, 2, 3...",
-        "Actual":  "yem yendi=True, metinli kontrol=0",
-        "Verdict":  "FAIL",
-        "Note":  "Skor göstergesi yok"
+        "Actual":  "yem yendi=True, skor metni=\u0027Skor: 1\u0027, segment=2",
+        "Verdict":  "PASS",
+        "Note":  "skor etiketi yemden sonra artmalı"
     },
     {
         "Case":  "TC-06/3 Oyun sonunda toplam skor gösterilir",
         "Expected":  "mesajda/ekranda toplam skor",
-        "Actual":  "mesaj: \u0027You Lost\u0027",
-        "Verdict":  "FAIL",
-        "Note":  "Skor metni yok"
+        "Actual":  "mesaj: \u0027You Lost\r\nToplam Skor: 1\u0027",
+        "Verdict":  "PASS",
+        "Note":  "mesajda Toplam Skor var"
     }
 ]

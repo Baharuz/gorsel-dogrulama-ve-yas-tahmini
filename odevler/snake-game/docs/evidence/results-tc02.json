@@ -1,15 +1,15 @@
-[
+﻿[
     {
         "Case":  "TC-02/1 Yem yenildiğinde eski konumdan kalkar",
-        "Expected":  "yem (93,226) değişir",
-        "Actual":  "yeni yem (384,119)",
+        "Expected":  "yem (173,369) değişir",
+        "Actual":  "yeni yem (218,404)",
         "Verdict":  "PASS",
         "Note":  ""
     },
     {
         "Case":  "TC-02/2 Yeni yem alan içinde doğar",
         "Expected":  "12..622 x 16..460",
-        "Actual":  "(384,119)",
+        "Actual":  "(218,404)",
         "Verdict":  "PASS",
         "Note":  ""
     },

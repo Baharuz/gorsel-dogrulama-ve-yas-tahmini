@@ -81,6 +81,14 @@ public static class W {
         keybd_event((byte)vk, 0, KEYUP, UIntPtr.Zero);
         System.Threading.Thread.Sleep(30);
     }
+    // Zaman kritik manevralar icin: odak zaten penceredeyken beklemesiz basim (tick basina bir hucre)
+    public static bool PressFast(IntPtr hwnd, int vk) {
+        bool focused = Focused(hwnd);
+        if (!focused) { for (int i = 0; i < 15; i++) { if (Activate(hwnd)) { focused = true; break; } } }
+        keybd_event((byte)vk, 0, 0, UIntPtr.Zero);
+        keybd_event((byte)vk, 0, KEYUP, UIntPtr.Zero);
+        return focused;
+    }
     public static bool Focused(IntPtr hwnd) { return GetForegroundWindow() == hwnd; }
 }
 
@@ -121,7 +129,7 @@ public static class Shot {
 "@
 
 $SNAKE_CELLS = 10
-$FIELD = @{ Left = 12; Top = 16; Right = 632; Bottom = 470 }
+$FIELD = @{ Left = 12; Top = 16; Right = 632; Bottom = 446 }
 
 function Start-Snake {
     param([string]$ExePath)
@@ -213,6 +221,15 @@ function Press-Key {
         default { [int][char]::ToUpper($Key) }
     }
     [W]::Press($Wnd, $vk)
+}
+
+function Press-KeyFast {
+    param([IntPtr]$Wnd, [char]$Key)
+    $vk = switch ($Key) {
+        'w' { 0x57 } 'a' { 0x41 } 's' { 0x53 } 'd' { 0x44 }
+        default { [int][char]::ToUpper($Key) }
+    }
+    [void][W]::PressFast($Wnd, $vk)
 }
 
 function Wait-Dialog {

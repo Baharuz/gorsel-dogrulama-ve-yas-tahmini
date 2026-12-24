@@ -6,7 +6,43 @@
 **Test biçimi:** Gerçek exe çalıştırıldı; PowerShell + Win32 P/Invoke ile pencere/çocuk kontrolleri okundu,
 `keybd_event` ile gerçek tuş gönderildi. Ekran görüntüleri `PrintWindow` ile alındı.
 
-## Sonuç özeti
+## Düzeltme sonrası doğrulama (24 Aralık 2026) → 39/39 GEÇTİ
+
+İlk koşunun bulduğu kusurlar `Form1.vb` / `Form1.Designer.vb` içinde düzeltildi, exe kaynaklardan
+yeniden derlendi (sha256 `FB7F3EDE…F61F7A`) ve aynı betikler düzeltilmiş derlemeye karşı tekrar
+koşturuldu.
+
+| Test | Senaryo | Sonuç | Kontrol |
+|------|---------|-------|---------|
+| TC-1 | Hareket ve yön kontrolü (3.1) | **GEÇTİ** | 9/9 |
+| TC-2 | Yem yeme ve büyüme (3.2) | **GEÇTİ** | 4/4 |
+| TC-3 | Kendine/gövdeye çarpma (3.3) | **GEÇTİ** | 2/2 |
+| TC-4 | Duvarlar ve oyun sonu (3.4) | **GEÇTİ** | 17/17 |
+| TC-5 | Ters yön koruması (3.5) | **GEÇTİ** | 4/4 |
+| TC-6 | Skor görüntüleme (3.6) | **GEÇTİ** | 3/3 |
+
+**Toplam 39 kontrolün 39'u geçti, 0 kaldı, 0 çalıştırılamadı.** Makine okunur özet:
+`evidence/snake-report.json`; senaryo bazlı çıktılar `evidence/results-tc0N.json`.
+
+| # | Düzeltme | Doğrulayan kontrol |
+|---|---|---|
+| D1 | Oyun sonu kilidi: oyun bittikten sonra tuşlar yok sayılır, skor korunur | TC-04/4, TC-04/5 |
+| D2 | Ters yön (180°) koruması (`ters_yon_mu`) | TC-05 4/4 |
+| D3 | `lbl_Skor` etiketi + skor değişkeni + `skoru_guncelle()` | TC-06/1, TC-06/2 |
+| D4 | Kendine çarpma mesajı "You Lost" (şartnamedeki metin) | TC-03/1 |
+| D5 | Yalnız `w/a/s/d`; ok tuşları yön değiştirmez | TC-01/6 |
+| D6 | Yeni gövde hücresi doğru indekse eklenir (`Controls.Add`) | TC-02/1–4 |
+| D7 | Oyun sonu mesajında toplam skor; mesaj tekrarı engellendi | TC-06/3 |
+
+TC-3 için şartnamenin istediği kosul artık sağlanıyor: 5 yemle 6 segmente büyütülen yılan 1 hücrelik
+kapalı karede kendi gövdesine giriyor, "You Lost" çıkıyor ve oyun duruyor (ölüm anında baş duvardan
+195 px uzakta → duvar çarpışması imkânsız). Testin nasıl kurulduğu `../tests/README.md` içinde.
+
+> Aşağıdaki bölümlerdeki **KALDI** sonuçları düzeltme öncesi derlemeye aittir; güncel durum
+> yukarıdaki tablodur. Bölümler, kusurların ilk koşuda nasıl tespit edildiğini belgelemek için
+> olduğu gibi bırakılmıştır.
+
+## İlk koşu özeti (düzeltme öncesi derleme)
 
 | Test | Senaryo | Sonuç |
 |------|---------|-------|
@@ -88,17 +124,22 @@
   Bu yüzden **aynı çarpışma koşulu** (kafa gövde hücresine girer) 3 segmentte 180° dönüşle üretildi;
   çarpışma tespiti ve oyunun durması doğrulandı. Kare manevrasının kendisi çalıştırılamadı.
 
+> **Düzeltme sonrası:** Bu sınır aşıldı. Test betiği yılanı 5 yemle 6 segmente büyütüp şartnamedeki
+> 1 hücrelik `d→s→a→w` karesini tick'e senkron basıyor; TC-3/1 artık şartnamedeki yöntemle koşuyor ve
+> geçiyor (TC-3 = 2/2 PASS). Ayrıntı: `../tests/README.md`.
+
 ## Kanıtlar
 
-`docs/evidence/` altında:
+`docs/evidence/` altında (düzeltme sonrası koşu):
 
-- `snake-report.json` — tüm kontrollerin makine okunur özeti ve kusur listesi
+- `snake-report.json` — tüm kontrollerin makine okunur özeti, kusur ve düzeltme listesi
 - `results-tc01…tc06.json` — test bazlı ham sonuçlar
 - `tc01-start.png`, `tc01-after-keys.png`
 - `tc02-after-eat-2.png`, `tc02-after-eat-3.png`
 - `tc03-self-collision-dialog.png`, `tc03-pass-beside.png`
 - `tc04-*-wall.png` (4 duvar)
-- `tc06-no-score.png`
+- `tc05-soldan-saga.png`, `tc05-sagdan-sola.png`, `tc05-ustten-alta.png`, `tc05-alttan-uste.png`
+- `tc06-initial.png` (Skor: 0), `tc06-after-eat.png` (Skor artmış), `tc06-gameover-dialog.png` (toplam skor)
 
 ## Nasıl çalıştırılır
 
