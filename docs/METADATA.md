@@ -1,14 +1,30 @@
 # AI metadata incelemesi — US4
 
-Metin PNG alanları, JPEG EXIF alanları (Software ve UserComment gibi) ve GIF yorumları incelenir. Bilinen araç adları büyük/küçük harf duyarsız ve sözcük sınırlarıyla aranır. Ekranda alan adı, bulunan araç adı, kısa kanıt metni ve incelenen alan sayısı gösterilir.
+JPEG EXIF ve IPTC alanları, JPEG ve PNG içindeki XMP, PNG metin alanları ve GIF yorumları incelenir. Unicode UserComment ve Türkçe XP alanları desteklenir. Bilinen araç adları büyük/küçük harf duyarsız ve sözcük sınırlarıyla aranır. Ekranda alan adı, bulunan araç adı, kısa kanıt metni ve incelenen alan sayısı gösterilir.
 
 Desteklenen işaretler: Stable Diffusion, Midjourney, DALL-E / DALL·E, ComfyUI, Automatic1111. Bu liste bütün üretim araçlarını kapsamaz. Ekranda değerler 2000 karaktere kısaltılır, eşleşme taraması kısaltmadan önce yapılır.
 
-Bu bir metadata ipucu taramasıdır. Araç adı değiştirilebilir veya bir açıklamada geçebilir; AI üretimini kanıtlamaz. Etiketleri silinmiş görsellerde işaret bulunamayabilir. C2PA imzası doğrulanmaz; ICC renk profili ve ham EXIF bloğu metin olarak aranmaz. Görselin piksel içeriğinden sahtecilik tespiti ayrı modüllerde geliştirilecektir.
+Bir araç adı değiştirilebilir veya bir açıklamada geçebilir. Tek başına görselin nasıl üretildiğini kanıtlamaz. Etiketleri silinmiş görsellerde işaret bulunamayabilir. C2PA imzası doğrulanmaz. ICC renk profili ve ham EXIF bloğu metin olarak aranmaz. Piksel analizi ayrı yürütülür.
+
+## Sonuçları yorumlama
+
+| Alan | Anlamı |
+| --- | --- |
+| `inspected_fields` | Teknik alanlar dahil incelenen alan sayısı |
+| `descriptive_fields` | JFIF gibi teknik başlıklar hariç içerik alanlarının sayısı |
+| `matches` | Eşleşen farklı üretim işaretleri |
+| `evidence` | Eşleşmenin kaynağı ve kısa metin örneği |
+| `partial` | Bazı alanlar okunamadığında kalan bulguların eksik olabileceğini belirtir |
+
+Bir JPEG yalnızca JFIF başlıkları taşıyabilir. Böyle bir dosyada incelenen alan sayısı sıfırdan büyük olsa da açıklayıcı alan sayısı sıfırdır. Öte yandan kamera modeli veya çekim tarihi bulunan bir dosyada açıklayıcı alanlar okunabilir ve hiçbir AI işareti bulunmayabilir. Sıradan bir düzenleme programının `Software` alanında yer alması özet göstergesini artırmaz.
 
 ## Doğrulama
 
+README’deki Edge test ortamında `node tests/check_us4.cjs --api-only` beş örneği yerel API üzerinden sınar. `node tests/check_us4.cjs` aynı örnekleri masaüstü ve mobilde açar. Bu testte metadata okuyucusu gerçek dosya baytlarını işler. Diğer modellerin yerini test yanıtları alır. Ek bir yerleşim testi, 7 kişi ve 9 yüzü temsil eden sentetik kutularda etiketlerin taşmadığını ve kişi katmanı açılıp kapatıldığında çakışmadığını kontrol eder.
+
 `python -m unittest discover -s tests -v`
+
+[US4 regresyonları](../tests/test_us4_metadata.py) bellekte üretilen dosyalarda Unicode yorumları, Türkçe Windows XP alanlarını, XMP kaynak türlerini ve bozuk bir alanın diğer bulgulara etkisini sınar.
 
 Metadata testleri: büyük/küçük harf eşleşmesi, kaynak alanın gösterimi, uzun metadata, sözcük sınırı, etiket silinmesi, JPEG EXIF Software ve GIF ikili yorum alanı. Yapay etiketli test dosyaları yalnızca okuyucuyu sınar; AI tespit doğruluğu ölçümü değildir.
 

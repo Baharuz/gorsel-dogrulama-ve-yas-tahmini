@@ -1,4 +1,4 @@
-"""ORB and AKAZE based, within-image copy and move screening."""
+"""ORB-based, within-image copy and move screening."""
 
 import cv2
 import numpy as np
@@ -28,12 +28,11 @@ def _group_by_offset(candidates):
 
 
 def inspect_copy_move(image, method='ORB'):
-    if method not in {'ORB', 'AKAZE'}:
+    if method != 'ORB':
         raise ValueError('Unsupported feature detector')
     rgb = np.asarray(image.convert('RGB'))
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    detector = (cv2.ORB_create(nfeatures=5000, fastThreshold=8) if method == 'ORB'
-                else cv2.AKAZE_create(threshold=0.0005))
+    detector = cv2.ORB_create(nfeatures=5000, fastThreshold=8)
     points, descriptors = detector.detectAndCompute(gray, None)
     result = {'status': 'inconclusive', 'match_count': 0, 'inlier_count': 0,
               'regions': [], 'note': 'Özellik eşleşmesi tek başına sahtecilik kanıtı değildir.'}
@@ -41,7 +40,7 @@ def inspect_copy_move(image, method='ORB'):
         return result
     matches = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(descriptors, descriptors, k=8)
     minimum_distance = max(35, np.hypot(*gray.shape) * .08)
-    maximum_match_distance = 34 if method == 'ORB' else 60
+    maximum_match_distance = 34
     candidates = _find_candidates(matches, points, minimum_distance, maximum_match_distance)
     result['match_count'] = len(candidates)
     if len(candidates) < 8:

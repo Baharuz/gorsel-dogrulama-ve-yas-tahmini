@@ -1,0 +1,55 @@
+{
+  "generated_by": "tests/check_orb_ui.cjs",
+  "viewports": [
+    "1440x1000",
+    "390x844"
+  ],
+  "golden_count_source": "yerel fixture sabitleri (API yanıtından türetilmez)",
+  "cases": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "fixture": "fruits_copied.jpg",
+      "total_boxes": 4,
+      "drawn_boxes": 4,
+      "screenshot": "docs/evidence/gorsel-iz/orb/orb-desktop-1440-copied.png",
+      "result": "pass"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "fixture": "fruits_original.jpg",
+      "total_boxes": 0,
+      "drawn_boxes": 0,
+      "screenshot": "docs/evidence/gorsel-iz/orb/orb-desktop-1440-original.png",
+      "result": "pass"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "fruits_copied.jpg",
+      "total_boxes": 4,
+      "drawn_boxes": 4,
+      "screenshot": "docs/evidence/gorsel-iz/orb/orb-mobile-390-copied.png",
+      "result": "pass"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "fruits_original.jpg",
+      "total_boxes": 0,
+      "drawn_boxes": 0,
+      "screenshot": "docs/evidence/gorsel-iz/orb/orb-mobile-390-original.png",
+      "result": "pass"
+    }
+  ],
+  "browser_errors": []
+}

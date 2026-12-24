@@ -66,13 +66,23 @@ class PersonDetector:
         self.conf_threshold = conf_threshold
 
     def detect(self, image: np.ndarray) -> list[tuple[int, int, int, int, float]]:
-        """Görseldeki kişilerin kutularını döndürür."""
+        """Görseldeki kişilerin kutularını döndürür.
+
+        Kutular görsel sınırlarına çekilir ve sıfır/negatif alanlı (yarım
+        piksel) tespitler atılır: böyle bir kutu kişi sayısını şişirir,
+        yüz-kişi eşleştirmesinde de hayalet bir kişi gibi davranır.
+        """
         results = self.model.predict(
             image, classes=[PERSON_CLASS_ID], conf=self.conf_threshold, verbose=False
         )
+        height, width = image.shape[:2]
         boxes = []
         for box in results[0].boxes:
             x1, y1, x2, y2 = map(int, box.xyxy[0].tolist())
+            x1, x2 = min(max(x1, 0), width), min(max(x2, 0), width)
+            y1, y2 = min(max(y1, 0), height), min(max(y2, 0), height)
+            if x2 - x1 < 1 or y2 - y1 < 1:
+                continue
             boxes.append((x1, y1, x2, y2, float(box.conf[0])))
         return boxes
 

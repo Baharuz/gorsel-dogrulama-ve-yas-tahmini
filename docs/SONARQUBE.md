@@ -35,7 +35,28 @@ Remove-Item Env:SONAR_TOKEN
 - Measures / Coverage ve Duplications ekranları.
 - Bulgu, dosya/satır, önem, düzeltme ve yeniden analiz sonucu tablosu.
 
-## 22 Aralık 2026 ölçümü — tarama çalıştırıldı
+## 24 Aralık 2026 ölçümü — `develop2` (güncel)
+
+SonarQube Community Build `26.12.0.136340` ile `develop2` dalında doğrulanan tarama sonuçları:
+
+- **Quality Gate:** **PASSED (OK)**
+- **Kapsam (Coverage):** **%83,8** (Yeni kod / New Code: **%82,9** ≥ %80,0)
+- **Otomatik testler:** 112 Python `unittest` testi geçti; 21 JavaScript `node:test` testi geçti (%88,03 JS satır kapsamı)
+
+| Ölçüt | Değer |
+| --- | --- |
+| Quality Gate | **PASSED (OK)** |
+| Kapsam (Coverage) | %83,8 (Yeni kod: %82,9 ≥ %80,0) |
+| Bugs | 0 |
+| Code Smells | 0 |
+| Vulnerabilities | 0 |
+| Security Hotspots | 0 |
+| Duplications | %0,0 |
+| `ncloc` | 4105 |
+
+İlgili bağlantılar: [beyaz kutu kapsamı](WHITE_BOX_TESTS.md), [ister takibi](REQUIREMENTS.md), [şartname ve kabul protokolü](PROJE_II_SARTNAME.md).
+
+## 22 Aralık 2026 ölçümü — önceki tarama (tarihsel)
 
 SonarScanner CLI kurulu olmadığı için tarama, resmî `sonarsource/sonar-scanner-cli`
 imajıyla Docker üzerinden yapıldı. Yerel Java veya PATH kurulumu gerekmez:

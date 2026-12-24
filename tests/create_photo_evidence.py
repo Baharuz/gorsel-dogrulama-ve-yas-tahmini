@@ -20,13 +20,10 @@ for name in CASES:
     response = client.post('/api/analyze', data={'image': (io.BytesIO(data), name)})
     assert response.status_code == 200, (name, response.status_code)
     result = response.json['copy_move']
-    akaze = response.json['akaze']
     image = Image.open(io.BytesIO(data)).convert('RGB')
     draw = ImageDraw.Draw(image)
-    for method, details, color in [('ORB', result, '#e63946'), ('AKAZE', akaze, '#2266ee')]:
-        for index, box in enumerate(details['regions'], 1):
-            draw.rectangle(box, outline=color, width=4)
-            draw.text((box[0] + 4, box[1] + 4), f'{method} {index}', fill='white', stroke_width=2, stroke_fill='black')
+    for index, box in enumerate(result['regions'], 1):
+        draw.rectangle(box, outline='#e63946', width=4)
+        draw.text((box[0] + 4, box[1] + 4), f'ORB {index}', fill='white', stroke_width=2, stroke_fill='black')
     image.save(OUT / name.replace('.jpg', '_marked.png'))
-    print(name, 'ORB', result['status'], result['match_count'], result.get('dominance'),
-          'AKAZE', akaze['status'], akaze['match_count'], akaze.get('dominance'))
+    print(name, 'ORB', result['status'], result['match_count'], result.get('dominance'))
