@@ -109,7 +109,7 @@ Metadata kapsamı ve sınırları: [US4 açıklaması](docs/METADATA.md).
 
 ## Ek ödevler (`odevler/`)
 
-- **Labirent ve Fare (RL 2D Oyun):** Python/Pygame tabanlı manuel, DFS keşfi + çevrimdışı Q-Learning bilgisayar ve LAN çok oyunculu modlarıyla tam proje, 19 birim test, dokümantasyon ve deney kanıtları ([README](odevler/labirent-ve-fare/README.md), [EK4 teslim raporu](odevler/labirent-ve-fare/TESLIM.md)).
+- **Labirent ve Fare (RL 2D Oyun):** Python/Pygame tabanlı manuel, DFS keşfi + çevrimdışı Q-Learning bilgisayar ve LAN çok oyunculu modlarıyla tam proje, 19 birim test, STD dokümanı, dokümantasyon ve deney kanıtları ([README](odevler/labirent-ve-fare/README.md), [STD dokümanı](odevler/labirent-ve-fare/LABIRENT_VE_FARE_STD.docx), [EK4 teslim raporu](odevler/labirent-ve-fare/TESLIM.md)).
 - **Amiral Battı:** Tkinter tabanlı bilgisayara karşı ve ağ üzerinden oyun, test senaryosu dokümanları ve E2E testleri ([E2E testleri](odevler/amiral-batti/tests/README.md)).
 - **Snake Game:** VB.NET WinForms oyunu, STD belgesi, E2E test betikleri ve 39/39 test raporu ([testler](odevler/snake-game/tests/README.md), [test raporu](odevler/snake-game/docs/TEST-RAPORU.md)).
 - **TestBird:** Onay ekran görüntüsü ([testbird.png](odevler/testbird/testbird.png)).

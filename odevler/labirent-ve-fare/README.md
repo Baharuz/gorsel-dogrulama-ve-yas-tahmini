@@ -125,6 +125,7 @@ Testler pencere açmadan SDL dummy sürücüsüyle ve yerel TCP soketleriyle ça
 | `kanit.py` | 100 labirentlik deney sonuçları ve ekran görüntüsü üretici |
 | `video.py` | `kanit/demo.mp4` video kaydı üretici |
 | [TESLIM.md](TESLIM.md) | EK4 teslim özeti, canlı gösterim adımları ve 100 labirent deneyi |
+| [LABIRENT_VE_FARE_STD.docx](LABIRENT_VE_FARE_STD.docx) | Yazılım Test Dokümantasyonu (STD): oynanış rehberi, 6 test senaryosu, 19/19 test logu ve 100 labirentlik Q-Learning kanıtları |
 | [docs/algoritma.md](docs/algoritma.md) | Mimari, labirent üretimi, keşif/Q-Learning ve ağ protokolü |
 | [docs/kullanim_kilavuzu.md](docs/kullanim_kilavuzu.md) | Mod bazlı kullanım yönergeleri ve sorun giderme |
 | [docs/test_raporu.md](docs/test_raporu.md) | İlk sürüm test senaryoları ve kapsam kaydı |
