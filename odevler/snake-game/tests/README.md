@@ -39,14 +39,13 @@ Rapor: `snake-report.json` (toplam/geçen/kalan ve senaryo bazında beklenen–g
 
 ## Son koşu özeti (24 Aralık 2026)
 
-39 kontrolün **27**'si geçti, **10**'u kaldı, **2**'si çalıştırılamadı. Ayrıntılı rapor: `../docs/TEST-RAPORU.md`.
+39 kontrolün **27**'si geçti, **12**'si kaldı. Ayrıntılı rapor: `../docs/TEST-RAPORU.md`.
 Kalan maddeler üç başlıkta toplanıyor:
 
 1. **Skor göstergesi yok (TC-06/1–3, 3 kontrol).** `Form1.vb` ve `Form1.Designer.vb` içinde skor değişkeni,
    etiketi veya çizimi bulunmuyor; başlangıçta 0, yem yendikçe artan ve oyun sonunda toplam skor gösterilemiyor.
-2. **Ters yön kilidi yok (TC-05, 2 kaldı + 2 çalıştırılamadı).** `Form1_KeyPress` gelen tuşu doğrudan uygular;
-   sağa giderken `a`, sola giderken `d` basıldığında yılan kendi gövdesine girip oyunu bitiriyor. `w→s` ve
-   `s→w` yönleri için otomasyon yeterli segment büyüyemediğinden koşulamadı.
+2. **Ters yön kilidi yok (TC-05, 4 kontrol).** `Form1_KeyPress` gelen tuşu doğrudan uygular; sağa giderken `a`,
+   sola giderken `d` (ve dikey karşılıkları) basıldığında yılan kendi gövdesine girip oyunu "You Lost Lose" ile bitiriyor.
 3. **Oyun sonu kilidi yok (TC-04/4 × 4 duvar, 4 kontrol).** Duvara çarpıp "You Lost" kapatıldıktan sonra
    herhangi bir tuşa basmak `tm_SnakeMover.Start()` çağrısıyla hareketi yeniden başlatıyor.
 

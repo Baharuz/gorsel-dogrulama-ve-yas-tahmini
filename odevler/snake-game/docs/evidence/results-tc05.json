@@ -1,30 +1,30 @@
 [
     {
         "Case":  "TC-05 d -\u003e a",
-        "Expected":  "yÃ¶n deÄŸiÅŸmez, oyun sÃ¼rer",
-        "Actual":  "yÃ¶n deÄŸiÅŸti=False, oyun bitti (\u0027You Lost Lose\u0027)",
+        "Expected":  "yön değişmez, oyun sürer",
+        "Actual":  "yön değişti=False, oyun bitti (\u0027You Lost Lose\u0027)",
         "Verdict":  "FAIL",
-        "Note":  "(582,73) -\u003e (602,73) d=(20,0) Â· mesaj: \u0027You Lost Lose\u0027"
+        "Note":  "(472,193) -\u003e (492,193) d=(20,0) · mesaj: \u0027You Lost Lose\u0027"
     },
     {
         "Case":  "TC-05 a -\u003e d",
-        "Expected":  "yÃ¶n deÄŸiÅŸmez, oyun sÃ¼rer",
-        "Actual":  "yÃ¶n deÄŸiÅŸti=False, oyun bitti (\u0027You Lost Lose\u0027)",
+        "Expected":  "yön değişmez, oyun sürer",
+        "Actual":  "yön değişti=False, oyun bitti (\u0027You Lost Lose\u0027)",
         "Verdict":  "FAIL",
-        "Note":  "(392,233) -\u003e (372,233) d=(-20,0) Â· mesaj: \u0027You Lost Lose\u0027"
+        "Note":  "(512,63) -\u003e (492,63) d=(-20,0) · mesaj: \u0027You Lost Lose\u0027"
     },
     {
         "Case":  "TC-05 w -\u003e s",
-        "Expected":  "yÃ¶n deÄŸiÅŸmemeli",
-        "Actual":  "yem yenemedi (otomasyon)",
-        "Verdict":  "NOT_RUN",
-        "Note":  ""
+        "Expected":  "yön değişmez, oyun sürer",
+        "Actual":  "yön değişti=True, oyun bitti (\u0027You Lost Lose\u0027)",
+        "Verdict":  "FAIL",
+        "Note":  "(412,353) -\u003e (412,363) d=(0,10) · mesaj: \u0027You Lost Lose\u0027"
     },
     {
         "Case":  "TC-05 s -\u003e w",
-        "Expected":  "yÃ¶n deÄŸiÅŸmemeli",
-        "Actual":  "yem yenemedi (otomasyon)",
-        "Verdict":  "NOT_RUN",
-        "Note":  ""
+        "Expected":  "yön değişmez, oyun sürer",
+        "Actual":  "yön değişti=False, oyun bitti (\u0027You Lost Lose\u0027)",
+        "Verdict":  "FAIL",
+        "Note":  "(552,153) -\u003e (552,173) d=(0,20) · mesaj: \u0027You Lost Lose\u0027"
     }
 ]
